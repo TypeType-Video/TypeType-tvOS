@@ -70,7 +70,7 @@ final class LiveBackgroundRefreshCoordinator {
     else { return }
     let center = UNUserNotificationCenter.current()
     do {
-      let page = try await dependencies.notificationsService.notifications(page: 1, limit: 20)
+      let page = try await dependencies.notificationsService.notifications(page: 0, limit: 20)
       guard !Task.isCancelled else { return }
       let poster = LiveLocalNotificationPoster(center: center, defaults: .standard)
       await poster.post(page.items, unreadCount: page.unreadCount, scope: "\(serverID):\(session.userID)")
