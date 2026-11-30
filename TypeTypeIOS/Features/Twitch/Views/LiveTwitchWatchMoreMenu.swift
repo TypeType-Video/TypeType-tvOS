@@ -87,7 +87,10 @@ struct LiveTwitchWatchMoreMenu: View {
     .task(id: extrasEnabled) {
       guard extrasEnabled else { return }
       await viewModel.prepare()
-      if let account = dependencies.twitchAccountService { await alerts.load(account) }
+    }
+    .task(id: extrasEnabled) {
+      guard extrasEnabled, let account = dependencies.twitchAccountService else { return }
+      await alerts.load(account)
     }
   }
 
