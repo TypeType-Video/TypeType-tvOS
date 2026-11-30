@@ -22,5 +22,6 @@ extension AppDependencies {
     deArrowStore.invalidatePreferences()
     downloadCenter.cancelTracking()
     hiddenVideos.clear()
+    watchProgress.forget()
   }
 }

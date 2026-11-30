@@ -223,6 +223,7 @@ final class AppDependencies {
     self.serverStatus = serverStatus
     self.recommenderService = recommenderService
     self.watchProgress = watchProgress
+    watchProgress.loader = { [historyService] urls in try await historyService.progress(videoURLs: urls) }
     self.imagePipeline = imagePipeline
     self.platform = platform
     self.crashReports = crashReports
