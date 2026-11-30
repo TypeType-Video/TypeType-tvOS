@@ -46,6 +46,10 @@ playlists, and settings are the same as on the web and on your phone.
 | --- | --- |
 | ![Channel page with its tabs](assets/screenshots/tv-channel.jpg) | ![Content settings with the search field](assets/screenshots/tv-settings.jpg) |
 
+| Live languages |
+| --- |
+| ![The live language picker of the Live tab](assets/screenshots/tv-languages.jpg) |
+
 ## Features
 
 - Browse Home, Subscriptions, Search, and Library from the top bar, with a
@@ -55,11 +59,17 @@ playlists, and settings are the same as on the web and on your phone.
 - Search YouTube, BiliBili, and NicoNico with the Apple TV keyboard, including
   dictation and typing from an iPhone.
 - Browse and watch Twitch lives, past broadcasts, and clips in the Live tab when
-  your instance enables Twitch, and go back in a live from the player.
+  your instance enables Twitch, keep only the languages you choose, and go back
+  in a live from the player.
 - Read the Twitch chat beside the picture with its emotes and badges, vote in
   polls and write with a linked account, link it with a code or a QR code, and
   follow channels.
-- Choose the home page algorithm, and see server restarts, updates, and outages.
+- Choose the home page algorithm, refresh the home, and see server restarts,
+  updates, and outages.
+- Control the TV from TypeType on an iPhone signed in to the same account:
+  search, open a video, play, pause, seek and change the volume.
+- Hide watched videos from Subscriptions and choose when a video counts as
+  watched.
 - Watch with a player built for the remote: hold ±10 seconds to keep skipping,
   scrub on the clickpad with frame previews, chapters, captions, audio tracks,
   quality, and audio only.
