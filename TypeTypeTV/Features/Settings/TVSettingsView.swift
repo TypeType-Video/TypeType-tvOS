@@ -11,7 +11,7 @@ enum TVSettingsGroup: String, CaseIterable, Identifiable {
     case .content: "Content"
     case .blocked: "Blocked channels"
     case .performance: "Performance"
-    case .remote: "Phone remote"
+    case .remote: "Remote"
     case .account: "Account"
     case .linked: "Linked accounts"
     case .instance: "Instance"

@@ -1710,7 +1710,7 @@
 "The name your phone shows for this Apple TV." = "Le nom que votre téléphone affiche pour cette Apple TV.";
 "Phone remote" = "Télécommande du téléphone";
 "How to use it" = "Mode d'emploi";
-"On an iPhone or an Android phone signed in to this account, open TypeType and press the TV button at the top of Home. The phone can then search, open a video, play, pause, seek and change the volume here." = "Sur un iPhone ou un téléphone Android connecté à ce compte, ouvrez TypeType et touchez le bouton TV en haut de l'accueil. Le téléphone peut alors chercher, ouvrir une vidéo, lire, mettre en pause, avancer et changer le volume ici.";
+"On a phone signed in to this account, open TypeType and press the TV button at the top of Home." = "Sur un téléphone connecté à ce compte, ouvrez TypeType et touchez le bouton TV en haut de l'accueil.";
 "Ready" = "Prête";
 "Not available" = "Indisponible";
 "Too many TVs" = "Trop de TV";
@@ -1754,3 +1754,4 @@
 "TV remote" = "Télécommande TV";
 "Play on %@" = "Lire sur %@";
 "Play on TV" = "Lire sur la TV";
+"Remote" = "Télécommande";

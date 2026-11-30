@@ -27,7 +27,7 @@ private struct TVRemoteSettingsContent: View {
     TVSettingRow(systemImage: "dot.radiowaves.left.and.right", title: "Phone remote", summary: statusSummary,
                  trailing: .value(statusTitle))
     TVSettingRow(systemImage: "iphone", title: "How to use it",
-                 summary: "On an iPhone or an Android phone signed in to this account, open TypeType and press the TV button at the top of Home. The phone can then search, open a video, play, pause, seek and change the volume here.")
+                 summary: "On a phone signed in to this account, open TypeType and press the TV button at the top of Home.")
   }
 
   private var statusTitle: String {

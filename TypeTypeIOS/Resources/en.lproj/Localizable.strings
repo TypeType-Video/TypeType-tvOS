@@ -1710,7 +1710,7 @@
 "The name your phone shows for this Apple TV." = "The name your phone shows for this Apple TV.";
 "Phone remote" = "Phone remote";
 "How to use it" = "How to use it";
-"On an iPhone or an Android phone signed in to this account, open TypeType and press the TV button at the top of Home. The phone can then search, open a video, play, pause, seek and change the volume here." = "On an iPhone or an Android phone signed in to this account, open TypeType and press the TV button at the top of Home. The phone can then search, open a video, play, pause, seek and change the volume here.";
+"On a phone signed in to this account, open TypeType and press the TV button at the top of Home." = "On a phone signed in to this account, open TypeType and press the TV button at the top of Home.";
 "Ready" = "Ready";
 "Not available" = "Not available";
 "Too many TVs" = "Too many TVs";
@@ -1754,3 +1754,4 @@
 "TV remote" = "TV remote";
 "Play on %@" = "Play on %@";
 "Play on TV" = "Play on TV";
+"Remote" = "Remote";
