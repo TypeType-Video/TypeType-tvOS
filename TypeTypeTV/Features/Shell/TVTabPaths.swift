@@ -31,6 +31,17 @@ struct TVTabPaths {
     }
   }
 
+  mutating func pop(_ tab: TVTab) {
+    switch tab {
+    case .home: if !home.isEmpty { home.removeLast() }
+    case .subscriptions: if !subscriptions.isEmpty { subscriptions.removeLast() }
+    case .twitch: if !twitch.isEmpty { twitch.removeLast() }
+    case .search: if !search.isEmpty { search.removeLast() }
+    case .library: if !library.isEmpty { library.removeLast() }
+    case .settings: break
+    }
+  }
+
   mutating func popToRoot(_ tab: TVTab) {
     switch tab {
     case .home: home = NavigationPath()

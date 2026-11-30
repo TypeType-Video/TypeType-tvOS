@@ -21,6 +21,7 @@ struct TVPlayerContent: View {
   @State var panelOrigin: TVPlayerFocus?
   @State var chatMayConnect = false
   @State var endScreenFocused = false
+  @Environment(\.tvRemote) private var remote
   @AppStorage(TVChatLayout.key) var chatLayoutValue = TVChatLayout.over.rawValue
   @AppStorage(TVChatDensity.key) var chatDensityValue = TVChatDensity.medium.rawValue
 
@@ -132,7 +133,9 @@ struct TVPlayerContent: View {
     .onAppear {
       focus = .seek
       session.touch()
+      remote?.attach(session, controller: controller)
     }
+    .onDisappear { remote?.detach(session) }
     .task { await prepareActions() }
     .task { await twitchChat.run() }
   }

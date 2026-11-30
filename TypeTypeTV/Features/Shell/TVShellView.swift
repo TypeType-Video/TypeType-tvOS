@@ -2,12 +2,14 @@ import SwiftUI
 
 struct TVShellView: View {
   @ObservedObject var coordinator: RootCoordinator
-  @State private var tab = TVTab.home
+  @State var tab = TVTab.home
   @State var paths = TVTabPaths()
   @State private var subscriptionsReset = 0
   @State var playing: LiveVideoItem?
   @State var playbackEnded = 0
-  @State private var menuRequest: TVVideoMenuRequest?
+  @State var menuRequest: TVVideoMenuRequest?
+  @State var remoteSearch = TVRemoteSearchRequest()
+  @StateObject var remote = TVRemoteReceiver()
   @State private var contentScrolled = false
   @State private var librarySection = TVLibrarySection.history
   @State private var landed = false
@@ -72,6 +74,7 @@ struct TVShellView: View {
         .navigationDestination(for: TVRoute.self, destination: destination)
       }
       .environment(\.tvContentFocusRequest, contentFocus[.search] ?? 0)
+      .environment(\.tvRemoteSearch, remoteSearch)
       .tabItem { Label("Search", systemImage: "magnifyingglass") }
       .tag(TVTab.search)
 
@@ -89,6 +92,9 @@ struct TVShellView: View {
         .tag(TVTab.settings)
     }
     .environmentObject(account)
+    .environment(\.tvRemote, remote)
+    .task { await remote.run(dependencies: coordinator.dependencies, handle: handleRemote) }
+    .onChange(of: remoteScreen, initial: true) { _, screen in remote.screen = screen }
     .environment(\.tvVideoMenu) { menuRequest = $0 }
     .environment(\.tvVideoMenuShown, menuRequest != nil)
     .disabled(menuRequest != nil)
@@ -128,6 +134,7 @@ struct TVShellView: View {
         playbackEnded += 1
       }
       .modifier(TVServerStatusOverlay(monitor: coordinator.dependencies.serverStatus))
+      .environment(\.tvRemote, remote)
     }
   }
 

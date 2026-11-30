@@ -5,6 +5,7 @@ struct TVSearchView: View {
   @FocusState private var barFocused: Bool
   @FocusState private var entry: String?
   @Environment(\.tvContentFocusRequest) private var focusRequest
+  @Environment(\.tvRemoteSearch) private var remoteSearch
   @State private var focusResults = false
   @State private var startedOnService = false
   @EnvironmentObject private var account: TVAccountSettings
@@ -42,6 +43,9 @@ struct TVSearchView: View {
       .defaultFocus($barFocused, true, priority: .userInitiated)
       .onChange(of: focusRequest) { _, _ in barFocused = true }
       .task(id: model.query) { await search() }
+      .onChange(of: remoteSearch, initial: true) { _, request in
+        if request.id > 0, model.query != request.text { model.query = request.text }
+      }
       .onChange(of: model.state) { _, state in
         guard focusResults, state == .loaded else { return }
         focusResults = false
