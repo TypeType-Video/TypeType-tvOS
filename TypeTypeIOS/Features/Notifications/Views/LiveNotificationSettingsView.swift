@@ -5,10 +5,13 @@ struct LiveNotificationSettingsView: View {
   @State private var subscriptions: [String: LiveSubscription] = [:]
   @State private var search = ""
   @StateObject private var viewModel: LiveNotificationSettingsViewModel
+  @StateObject private var twitchAlerts = LiveTwitchLiveAlertsModel()
   private let subscriptionsService: LiveSubscriptionsServiceProtocol
+  private let twitchAccount: LiveTwitchAccountServiceProtocol?
 
   init(dependencies: AppDependencies) {
     subscriptionsService = dependencies.subscriptionsService
+    twitchAccount = dependencies.twitchAccountService
     _viewModel = StateObject(
       wrappedValue: LiveNotificationSettingsViewModel(
         service: dependencies.pushNotificationsService
@@ -61,6 +64,9 @@ struct LiveNotificationSettingsView: View {
     let channels = sortedChannels
     List {
       LiveNotificationPermissionSection(viewModel: viewModel)
+      if let twitchAccount {
+        LiveTwitchLiveAlertsSection(account: twitchAccount, model: twitchAlerts)
+      }
       if viewModel.preferences.isEmpty {
         LiveSection {
           Text("Notification choices appear once you subscribe to a channel.")
@@ -85,6 +91,7 @@ struct LiveNotificationSettingsView: View {
   }
 
   private func prepare() async {
+    if let twitchAccount { await twitchAlerts.load(twitchAccount) }
     await viewModel.prepare()
     guard let list = try? await subscriptionsService.subscriptions() else { return }
     subscriptions = Dictionary(list.map { ($0.channelURL, $0) }, uniquingKeysWith: { first, _ in first })

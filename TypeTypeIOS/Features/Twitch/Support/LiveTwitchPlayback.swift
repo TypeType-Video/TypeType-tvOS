@@ -23,6 +23,16 @@ enum LiveTwitchPlayback {
          duration: 0, views: stream.viewers, isLive: true)
   }
 
+  static func item(liveOf login: String, channelName: String, avatarURL: String, title: String) -> LiveVideoItem {
+    let channel = url(for: .channel(login))
+    return LiveVideoItem(
+      id: channel, title: title, url: channel, thumbnailURL: "", uploaderName: channelName, uploaderURL: channel,
+      uploaderAvatarURL: avatarURL, duration: 0, viewCount: 0, uploadDate: "", uploaded: 0, streamType: "LIVE_STREAM",
+      isShortFormContent: false, uploaderVerified: false, shortDescription: nil, publishedAt: nil, isLive: true,
+      isPostLive: false, isLiveContent: true, requiresMembership: false
+    )
+  }
+
   static func item(video: LiveTwitchVideo) -> LiveVideoItem {
     item(link: .video(video.id), title: video.title, owner: video.owner, thumbnail: video.previewURL,
          duration: video.lengthSeconds, views: video.views, isLive: false)

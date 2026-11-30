@@ -18,8 +18,7 @@ struct LiveNotificationRow: View {
   var body: some View {
     Button(action: onOpen) {
       HStack(alignment: .top, spacing: 12) {
-        LiveRemoteImage(url: branding.thumbnailURL)
-          .aspectRatio(16 / 9, contentMode: .fill)
+        thumbnail
           .frame(width: 112, height: 63)
           .clipped()
           .clipShape(
@@ -28,20 +27,26 @@ struct LiveNotificationRow: View {
         VStack(alignment: .leading, spacing: 5) {
           Text(kindLabel)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.tint)
+            .foregroundStyle(notification.live == nil ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.purple))
             .lineLimit(1)
           Text(branding.title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(2)
           HStack(spacing: 6) {
-            LiveRemoteImage(
-              url: URL(string: notification.channelAvatarURL)
-            )
-            .frame(width: 18, height: 18)
-            .clipShape(Circle())
-            Text(notification.channelName)
-              .lineLimit(1)
+            if let live = notification.live {
+              Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.purple)
+              Text(verbatim: live.category.isEmpty ? "Twitch" : "Twitch · \(live.category)")
+                .lineLimit(1)
+            } else {
+              LiveRemoteImage(
+                url: URL(string: notification.channelAvatarURL)
+              )
+              .frame(width: 18, height: 18)
+              .clipShape(Circle())
+              Text(notification.channelName)
+                .lineLimit(1)
+            }
           }
           .font(.caption)
           .foregroundStyle(.secondary)
@@ -68,7 +73,24 @@ struct LiveNotificationRow: View {
   }
 
   private var kindLabel: String {
-    notification.type == "subscription_new_video" ? String(localized: "New video") : notification.title
+    if notification.live != nil { return String(localized: "\(notification.channelName) is live") }
+    return notification.type == "subscription_new_video" ? String(localized: "New video") : notification.title
+  }
+
+  @ViewBuilder
+  private var thumbnail: some View {
+    if notification.live != nil {
+      ZStack {
+        Color.purple.opacity(0.14)
+        LiveRemoteImage(url: URL(string: notification.channelAvatarURL))
+          .frame(width: 44, height: 44)
+          .clipShape(Circle())
+          .overlay { Circle().stroke(Color.purple, lineWidth: 2) }
+      }
+    } else {
+      LiveRemoteImage(url: branding.thumbnailURL)
+        .aspectRatio(16 / 9, contentMode: .fill)
+    }
   }
 
   private var dateLine: String {

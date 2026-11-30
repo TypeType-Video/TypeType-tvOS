@@ -20,7 +20,7 @@ final class LiveNotificationsService: LiveNotificationsServiceProtocol {
 
   func unreadCount() async throws -> Int {
     let response = try await apiClient.request(
-      endpoint("/notifications/unread-count", .get),
+      endpoint("/notifications/unread-count", .get, queryItems: [Self.includeTwitchLive]),
       as: LiveUnreadNotifications.self
     )
     return response.unreadCount
@@ -37,6 +37,7 @@ final class LiveNotificationsService: LiveNotificationsServiceProtocol {
         queryItems: [
           URLQueryItem(name: "page", value: String(page)),
           URLQueryItem(name: "limit", value: String(limit)),
+          Self.includeTwitchLive,
         ],
         requiresAuth: true
       ),
@@ -46,7 +47,7 @@ final class LiveNotificationsService: LiveNotificationsServiceProtocol {
 
   func markAllRead() async throws -> LiveNotificationsReadResult {
     try await apiClient.request(
-      endpoint("/notifications/read-all", .post),
+      endpoint("/notifications/read-all", .post, queryItems: [Self.includeTwitchLive]),
       as: LiveNotificationsReadResult.self
     )
   }
@@ -57,19 +58,25 @@ final class LiveNotificationsService: LiveNotificationsServiceProtocol {
     try await apiClient.request(
       endpoint(
         "/notifications/\(notificationID)/read",
-        .post
+        .post,
+        queryItems: [Self.includeTwitchLive]
       ),
       as: LiveNotificationsReadResult.self
     )
   }
 
+  // Servers with Twitch live alerts list them only when asked; the others ignore the parameter.
+  private static let includeTwitchLive = URLQueryItem(name: "include", value: LiveNotification.twitchLiveType)
+
   private func endpoint(
     _ path: String,
-    _ method: HTTPMethod
+    _ method: HTTPMethod,
+    queryItems: [URLQueryItem] = []
   ) -> APIEndpoint {
     APIEndpoint(
       path: path,
       method: method,
+      queryItems: queryItems,
       requiresAuth: true
     )
   }

@@ -6,6 +6,7 @@ struct LiveTwitchWatchMoreMenu: View {
   let video: LiveVideoItem
   let dependencies: AppDependencies
   let isLive: Bool
+  let login: String?
   var offersQueue = true
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   @ObservedObject private var coordinator: LivePlaybackCoordinator
@@ -13,11 +14,13 @@ struct LiveTwitchWatchMoreMenu: View {
   @State private var createsPlaylist = false
   @State private var presentsDownload = false
   @State private var presentsQueue = false
+  @StateObject private var alerts = LiveTwitchLiveAlertsModel()
 
-  init(video: LiveVideoItem, dependencies: AppDependencies, isLive: Bool, offersQueue: Bool = true) {
+  init(video: LiveVideoItem, dependencies: AppDependencies, isLive: Bool, login: String?, offersQueue: Bool = true) {
     self.video = video
     self.dependencies = dependencies
     self.isLive = isLive
+    self.login = login
     self.offersQueue = offersQueue
     coordinator = dependencies.playbackCoordinator
     _viewModel = StateObject(
@@ -45,6 +48,12 @@ struct LiveTwitchWatchMoreMenu: View {
       }
       if !isLive {
         Button("Download", systemImage: "arrow.down.circle") { presentsDownload = true }
+      }
+      if let login, let account = dependencies.twitchAccountService, let current = alerts.alerts, current.enabled {
+        let on = current.notifies(login)
+        Button(on ? "Turn off live notifications" : "Notify me when live", systemImage: on ? "bell.slash" : "bell") {
+          Task { await alerts.set(login, notifies: !on, account: account) }
+        }
       }
       LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
       if offersQueue, !coordinator.queue.videos.isEmpty {
@@ -78,6 +87,7 @@ struct LiveTwitchWatchMoreMenu: View {
     .task(id: extrasEnabled) {
       guard extrasEnabled else { return }
       await viewModel.prepare()
+      if let account = dependencies.twitchAccountService { await alerts.load(account) }
     }
   }
 

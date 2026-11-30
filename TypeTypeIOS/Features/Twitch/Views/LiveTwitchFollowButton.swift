@@ -71,12 +71,18 @@ struct LiveTwitchFollowButton: View {
 struct LiveTwitchFollowRow: View {
   let login: String
   @StateObject private var model = LiveTwitchFollowModel()
+  @StateObject private var alerts = LiveTwitchLiveAlertsModel()
   @Environment(\.liveTwitchAccount) private var account
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
         LiveTwitchFollowButton(model: model, login: login)
+        if model.state?.following == true, let account, let current = alerts.alerts, current.enabled {
+          LiveTwitchLiveBell(notifies: current.notifies(login)) {
+            Task { await alerts.set(login, notifies: !current.notifies(login), account: account) }
+          }
+        }
         if let subscription = model.subscription { LiveTwitchSubBadge(subscription: subscription) }
       }
       if model.failed {
@@ -84,8 +90,29 @@ struct LiveTwitchFollowRow: View {
       }
     }
     .task(id: login) {
-      if let account { await model.load(login: login, account: account) }
+      guard let account else { return }
+      await model.load(login: login, account: account)
+      await alerts.load(account)
     }
+  }
+}
+
+struct LiveTwitchLiveBell: View {
+  let notifies: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: notifies ? "bell.fill" : "bell.slash")
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.small)
+    .tint(notifies ? .purple : .secondary)
+    .fixedSize()
+    .accessibilityLabel(notifies ? Text("Live notifications on") : Text("Live notifications off"))
+    .accessibilityHint(notifies ? Text("Stops the notifications when this channel goes live.")
+                                : Text("Sends a notification when this channel goes live."))
+    .accessibilityIdentifier("live.twitch.live-bell")
   }
 }
 

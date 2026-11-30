@@ -16,6 +16,9 @@ protocol LiveTwitchAccountServiceProtocol {
   func send(_ message: String, login: String) async -> LiveTwitchChatSendResult
   func vote(pollID: String, choiceID: String) async -> LiveTwitchVoteResult
   func videoComments(id: String, request: LiveTwitchVodChatWindow.Request) async throws -> LiveTwitchPage<LiveTwitchVideoComment>
+  func liveAlerts() async throws -> LiveTwitchLiveAlerts
+  func setLiveAlerts(enabled: Bool) async throws
+  func setLiveAlerts(login: String, enabled: Bool) async throws
 }
 
 struct LiveTwitchAccountService: LiveTwitchAccountServiceProtocol {

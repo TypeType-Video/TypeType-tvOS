@@ -11,6 +11,9 @@ struct LiveNotification: Decodable, Equatable, Identifiable {
   let channelName: String
   let channelAvatarURL: String
   let video: LiveVideoItem
+  let live: LiveTwitchLiveNotice?
+
+  static let twitchLiveType = "twitch_live_started"
 
   var id: String {
     serverID ?? compositeID
@@ -37,7 +40,7 @@ struct LiveNotification: Decodable, Equatable, Identifiable {
     case channelURL = "channelUrl"
     case channelName
     case channelAvatarURL = "channelAvatarUrl"
-    case video
+    case video, live
   }
 
   init(from decoder: Decoder) throws {
@@ -54,7 +57,15 @@ struct LiveNotification: Decodable, Equatable, Identifiable {
       String.self,
       forKey: .channelAvatarURL
     )
-    video = try values.decode(LiveVideoItem.self, forKey: .video)
+    live = try values.decodeIfPresent(LiveTwitchLiveNotice.self, forKey: .live)
+    // A live alert carries no video: it opens the channel's live under the stream title.
+    if let live {
+      video = LiveTwitchPlayback.item(
+        liveOf: live.login, channelName: channelName, avatarURL: channelAvatarURL, title: title
+      )
+    } else {
+      video = try values.decode(LiveVideoItem.self, forKey: .video)
+    }
   }
 }
 

@@ -35,8 +35,13 @@ struct LiveLocalNotificationPoster {
 
   static func request(for item: LiveNotification) -> UNNotificationRequest {
     let content = UNMutableNotificationContent()
-    content.title = item.channelName
-    content.body = item.video.title.isEmpty ? item.title : item.video.title
+    if let live = item.live {
+      content.title = String(localized: "\(item.channelName) is live")
+      content.body = [item.title, live.category].filter { !$0.isEmpty }.joined(separator: " · ")
+    } else {
+      content.title = item.channelName
+      content.body = item.video.title.isEmpty ? item.title : item.video.title
+    }
     content.threadIdentifier = item.channelURL
     content.sound = .default
     if let url = item.deepLinkURL {

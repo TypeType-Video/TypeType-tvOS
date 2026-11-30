@@ -81,7 +81,8 @@ struct LiveTwitchWatchHeader: View {
         LiveTwitchFollowButton(model: follow, login: login, onLink: onLink)
       }
       LiveTwitchWatchMoreMenu(
-        video: video, dependencies: dependencies, isLive: controller.stream?.isLive == true, offersQueue: offersQueue
+        video: video, dependencies: dependencies, isLive: controller.stream?.isLive == true, login: login,
+        offersQueue: offersQueue
       )
     }
     .fixedSize()
