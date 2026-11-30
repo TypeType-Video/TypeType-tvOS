@@ -54,14 +54,36 @@ private final class FailingClient: APIClient, @unchecked Sendable {
   func requestData(_ endpoint: APIEndpoint) async throws -> Data { throw error }
 }
 
+@MainActor
+final class LiveTwitchFollowModelTests: XCTestCase {
+  func testAFailedFollowLookupOffersARetryThatCanSucceed() async throws {
+    let service = LinkService(polls: [], linked: true)
+    let model = LiveTwitchFollowModel()
+
+    await model.load(login: "artist", account: service)
+    XCTAssertTrue(model.lookupFailed)
+    XCTAssertNil(model.state)
+
+    service.followAnswer = try JSONDecoder().decode(LiveTwitchFollowState.self, from: Data(#"{"channelId":"1","following":true}"#.utf8))
+    await model.load(login: "artist", account: service)
+    XCTAssertFalse(model.lookupFailed)
+    XCTAssertEqual(model.state?.following, true)
+  }
+}
+
 private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Sendable {
   private var polls: [LiveTwitchDevicePoll.Status]
+  private let linked: Bool
+  var followAnswer: LiveTwitchFollowState?
 
-  init(polls: [LiveTwitchDevicePoll.Status]) {
+  init(polls: [LiveTwitchDevicePoll.Status], linked: Bool = false) {
     self.polls = polls
+    self.linked = linked
   }
 
-  func account() async throws -> LiveTwitchAccountStatus { LiveTwitchAccountStatus(linked: false, login: nil, displayName: nil, avatarURL: nil) }
+  func account() async throws -> LiveTwitchAccountStatus {
+    LiveTwitchAccountStatus(linked: linked, login: nil, displayName: nil, avatarURL: nil)
+  }
   func startLink() async throws -> LiveTwitchDeviceCode {
     LiveTwitchDeviceCode(deviceCode: "device", userCode: "ABCD-EFGH", verificationURI: "https://www.twitch.tv/activate", interval: 5, expiresIn: 600)
   }
@@ -74,7 +96,10 @@ private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Se
   func followedLive(after: String?) async throws -> LiveTwitchPage<LiveTwitchStream> { throw CancellationError() }
   func followedVideos(after: String?) async throws -> LiveTwitchPage<LiveTwitchVideo> { throw CancellationError() }
   func followedChannels(after: String?) async throws -> LiveTwitchPage<LiveTwitchUser> { throw CancellationError() }
-  func follow(login: String) async throws -> LiveTwitchFollowState { throw CancellationError() }
+  func follow(login: String) async throws -> LiveTwitchFollowState {
+    guard let followAnswer else { throw URLError(.timedOut) }
+    return followAnswer
+  }
   func setFollow(login: String, following: Bool) async throws -> LiveTwitchFollowState { throw CancellationError() }
   func userEmotes(login: String) async throws -> LiveTwitchUserEmotes { throw CancellationError() }
   func chatAssets(login: String?) async throws -> LiveTwitchChatAssets { .empty }

@@ -6,14 +6,23 @@ final class LiveTwitchFollowModel: ObservableObject {
   @Published private(set) var state: LiveTwitchFollowState?
   @Published private(set) var pending = false
   @Published private(set) var failed = false
+  @Published private(set) var lookupFailed = false
+  @Published private(set) var checking = false
 
   var subscription: LiveTwitchSubscription? { state?.subscription }
 
   func load(login: String, account: LiveTwitchAccountServiceProtocol) async {
+    checking = true
+    defer { checking = false }
     guard let status = try? await account.account() else { return }
     linked = status.linked
     guard status.linked else { return }
-    state = try? await account.follow(login: login)
+    do {
+      state = try await account.follow(login: login)
+      lookupFailed = false
+    } catch {
+      lookupFailed = state == nil
+    }
   }
 
   func toggle(login: String, account: LiveTwitchAccountServiceProtocol) async {
@@ -58,6 +67,14 @@ struct LiveTwitchFollowButton: View {
           .disabled(model.pending)
           .accessibilityLabel(state.following ? Text("Unfollow") : Text("Follow"))
           .accessibilityAddTraits(state.following ? .isSelected : [])
+        } else if model.lookupFailed {
+          Button { Task { await model.load(login: login, account: account) } } label: {
+            Label("Retry", systemImage: "arrow.clockwise")
+          }
+          .buttonStyle(.bordered)
+          .disabled(model.checking)
+          .accessibilityLabel(Text("Follow state unknown"))
+          .accessibilityHint(Text("Checks again whether you follow this channel."))
         }
       }
       .controlSize(.small)

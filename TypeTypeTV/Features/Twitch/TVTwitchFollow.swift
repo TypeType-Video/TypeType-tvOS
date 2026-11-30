@@ -8,6 +8,8 @@ struct TVTwitchFollowButton: View {
   @State private var state: LiveTwitchFollowState?
   @State private var pending = false
   @State private var failed = false
+  @State private var lookupFailed = false
+  @State private var checking = false
 
   var body: some View {
     HStack(spacing: 24) {
@@ -29,15 +31,31 @@ struct TVTwitchFollowButton: View {
             .font(TVType.meta)
             .foregroundStyle(TVPalette.accentSoft)
         }
+      } else if lookupFailed {
+        Button { Task { await lookUp() } } label: { Label("Retry", systemImage: "arrow.clockwise") }
+          .buttonStyle(.tvPill)
+          .disabled(checking)
+          .accessibilityLabel(Text("Follow state unknown"))
+          .accessibilityHint(Text("Checks again whether you follow this channel."))
       }
       if failed {
         Text("Twitch refused the follow.").font(TVType.meta).foregroundStyle(TVPalette.accentSoft)
       }
     }
-    .task(id: login) {
-      guard let status = try? await account.account() else { return }
-      linked = status.linked
-      if status.linked { state = try? await account.follow(login: login) }
+    .task(id: login) { await lookUp() }
+  }
+
+  private func lookUp() async {
+    checking = true
+    defer { checking = false }
+    guard let status = try? await account.account() else { return }
+    linked = status.linked
+    guard status.linked else { return }
+    do {
+      state = try await account.follow(login: login)
+      lookupFailed = false
+    } catch {
+      lookupFailed = state == nil
     }
   }
 
