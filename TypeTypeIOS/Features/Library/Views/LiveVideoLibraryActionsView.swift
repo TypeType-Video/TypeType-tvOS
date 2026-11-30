@@ -116,6 +116,8 @@ struct LiveVideoLibraryActionsView: View {
 
       playlistMenu
 
+      LivePlayOnTVMenu(video: video, iconOnly: true) { playbackCoordinator.controller?.pause() }
+
       if let shareURL {
         LiveShareAsLinkButton(
           typeTypeURL: shareURL,

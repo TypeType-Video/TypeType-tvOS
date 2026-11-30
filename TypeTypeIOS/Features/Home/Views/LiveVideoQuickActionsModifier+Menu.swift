@@ -35,6 +35,8 @@ extension LiveVideoQuickActionsModifier {
 
     playlistMenu
 
+    LivePlayOnTVMenu(video: viewModel.video) { playbackCoordinator.controller?.pause() }
+
     Button {
       Task { await viewModel.toggleWatched() }
     } label: {

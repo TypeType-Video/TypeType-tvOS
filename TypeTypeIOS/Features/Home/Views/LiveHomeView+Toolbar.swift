@@ -41,6 +41,7 @@ extension LiveHomeView {
   @ToolbarContentBuilder
   var accountsToolbar: some ToolbarContent {
     ToolbarItemGroup(placement: .topBarTrailing) {
+      LiveRemoteToolbarButton()
       if let user = coordinator.currentUser,
         !user.id.hasPrefix("guest:")
       {

@@ -29,6 +29,7 @@ struct LiveAuthenticatedAppView: View {
   @State var incomingMediaLink: LiveIncomingMediaLink?
   @State var presentsOfflineDownloads = false
   @State var observedConnectivityOutage = false
+  @StateObject var remoteDevices = LiveRemoteDevicesModel()
   @Environment(\.scenePhase) var scenePhase
 
   init(coordinator: RootCoordinator) {
@@ -49,6 +50,8 @@ struct LiveAuthenticatedAppView: View {
         coordinator.dependencies.playbackPrewarmer?.prewarm(video)
       }
       .environment(\.liveSettledPrefetch, coordinator.dependencies.playbackPrewarmer?.settledCards)
+      .environment(\.liveRemoteDevices, remoteDevices)
+      .task(id: "\(coordinator.identityScopeID)|\(scenePhase == .active)") { await followRemoteDevices() }
       .task { await startSession() }
       .onDisappear { notificationCenter.stopPolling() }
       .task(id: coordinator.identityScopeID) { await downloadCenter.activate() }

@@ -55,6 +55,7 @@ struct LiveTwitchWatchMoreMenu: View {
           Task { await alerts.set(login, notifies: !on, account: account) }
         }
       }
+      LivePlayOnTVMenu(video: video) { coordinator.controller?.pause() }
       LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
       if offersQueue, !coordinator.queue.videos.isEmpty {
         Button("Up next", systemImage: "list.and.film") { presentsQueue = true }
