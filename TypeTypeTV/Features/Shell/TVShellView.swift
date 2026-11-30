@@ -119,6 +119,7 @@ struct TVShellView: View {
     }
     .animation(.easeOut(duration: 0.26), value: menuRequest?.video.canonicalID)
     .background(TVPalette.ink.ignoresSafeArea())
+    .environment(\.liveReactions, coordinator.dependencies.reactions)
     .environment(\.livePrewarm) { video in
       coordinator.dependencies.playbackPrewarmer?.prewarm(video)
     }

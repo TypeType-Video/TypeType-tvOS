@@ -8,7 +8,7 @@ struct TVOpeningPoster: View {
       TVRemoteImage(url: video.thumbnail, size: .poster).opacity(0.5)
       LinearGradient(colors: [.clear, TVPalette.ink], startPoint: .center, endPoint: .bottom)
       VStack(alignment: .leading, spacing: 20) {
-        ProgressView()
+        LiveReactionView(kind: .loading, height: 160)
         Text(verbatim: video.title).font(TVType.headline).foregroundStyle(TVPalette.textHigh).lineLimit(2)
       }
       .padding(TVDimens.safeStart)

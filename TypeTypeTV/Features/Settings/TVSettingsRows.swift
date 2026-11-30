@@ -46,6 +46,7 @@ struct TVSettingsRows: View {
     case .journal: TVJournalRows(service: coordinator.dependencies.bugReportsService)
     case .about:
       TVSettingRow(systemImage: "number", title: "Version", trailing: .value(Bundle.main.version))
+      TVSettingRow(systemImage: "face.smiling", title: "Tyme and Piko", trailing: .value(String(localized: "By Situla, MIT license")))
     }
   }
 
