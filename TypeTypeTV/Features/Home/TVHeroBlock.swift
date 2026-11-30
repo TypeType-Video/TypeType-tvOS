@@ -7,6 +7,8 @@ struct TVHeroBlock: View {
   let onPlay: () -> Void
   let onOpen: () -> Void
   var onFocus: () -> Void = {}
+  var refreshing = false
+  var onRefresh: (() -> Void)?
   @FocusState private var focusedButton: Int?
   @Environment(\.tvContentFocusRequest) private var focusRequest
 
@@ -55,6 +57,15 @@ struct TVHeroBlock: View {
         Button(action: onOpen) { Label("More info", systemImage: "info.circle") }
           .buttonStyle(.tvPill)
           .focused($focusedButton, equals: 1)
+        if let onRefresh {
+          Button { if !refreshing { onRefresh() } } label: {
+            Label(refreshing ? "Refreshing" : "Refresh", systemImage: "arrow.clockwise")
+          }
+          .buttonStyle(.tvPill)
+          .focused($focusedButton, equals: 2)
+          .accessibilityHint(Text("Loads the home again."))
+          .accessibilityIdentifier("tv.home.refresh")
+        }
       }
       .padding(.top, 16)
     }

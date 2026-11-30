@@ -9,6 +9,7 @@ struct TVHomeView: View {
   private let hidden: LiveHiddenVideos
   let onOpen: (LiveVideoItem) -> Void
   let onPlay: (LiveVideoItem) -> Void
+  @State private var refreshing = false
 
   init(
     dependencies: AppDependencies,
@@ -49,7 +50,8 @@ struct TVHomeView: View {
       case let .failed(message):
         TVScreenFailure(message: message) { Task { await model.reload() } }
       case let .loaded(home):
-        TVHomeLoaded(home: home, hidden: hidden, preview: preview, previewsAllowed: previewsAllowed, onOpen: onOpen, onPlay: onPlay)
+        TVHomeLoaded(home: home, hidden: hidden, preview: preview, previewsAllowed: previewsAllowed, refreshing: refreshing,
+                     onRefresh: refreshHome, onOpen: onOpen, onPlay: onPlay)
       }
     }
     .tvContentEdges()
@@ -61,6 +63,14 @@ struct TVHomeView: View {
       Task { await model.reload() }
     }
   }
+
+  private func refreshHome() {
+    refreshing = true
+    Task {
+      await model.reload()
+      refreshing = false
+    }
+  }
 }
 
 private struct TVHomeLoaded: View {
@@ -68,6 +78,8 @@ private struct TVHomeLoaded: View {
   @ObservedObject var hidden: LiveHiddenVideos
   @ObservedObject var preview: LivePreviewPlayer
   let previewsAllowed: Bool
+  let refreshing: Bool
+  let onRefresh: () -> Void
   @AppStorage(TVDeviceSetting.videoPreviewsKey) private var previewsOn = true
   let onOpen: (LiveVideoItem) -> Void
   let onPlay: (LiveVideoItem) -> Void
@@ -98,7 +110,9 @@ private struct TVHomeLoaded: View {
             count: home.featured.count,
             onPlay: { onPlay(hero) },
             onOpen: { onOpen(hero) },
-            onFocus: { focusedCard = nil }
+            onFocus: { focusedCard = nil },
+            refreshing: refreshing,
+            onRefresh: onRefresh
           )
           .padding(.top, 60)
           ForEach(visibleShelves) { shelf in
@@ -136,6 +150,7 @@ struct TVScreenFailure: View {
 
   var body: some View {
     VStack(spacing: 32) {
+      LiveReactionView(kind: .error, height: 220)
       Text(verbatim: message)
         .font(TVType.body)
         .foregroundStyle(TVPalette.textMid)
