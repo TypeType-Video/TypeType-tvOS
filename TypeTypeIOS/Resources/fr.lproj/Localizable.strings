@@ -1755,3 +1755,12 @@
 "Play on %@" = "Lire sur %@";
 "Play on TV" = "Lire sur la TV";
 "Remote" = "Télécommande";
+"All caught up" = "Vous êtes à jour";
+"You watched every video loaded here." = "Vous avez vu toutes les vidéos chargées ici.";
+"Show watched videos" = "Afficher les vidéos vues";
+"Hide watched videos" = "Masquer les vidéos vues";
+"Watched videos in Subscriptions" = "Vidéos vues dans les abonnements";
+"Videos you finished stay in the Subscriptions feed." = "Les vidéos terminées restent dans le fil des abonnements.";
+"Counts as watched" = "Vidéo considérée comme vue";
+"Last minute" = "Dernière minute";
+"When a video counts as watched on cards and in Subscriptions." = "À partir de quand une vidéo compte comme vue sur les vignettes et dans les abonnements.";

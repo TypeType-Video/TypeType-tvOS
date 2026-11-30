@@ -76,6 +76,8 @@ struct LiveSettings: Codable, Equatable {
   var accessMode = "unrestricted"
   var seekbarIcon: String?
   var seekbarIconUrl: String?
+  var hideWatchedSubscriptionVideos: Bool?
+  var watchedThresholdPercent: Int?
 }
 
 enum LiveSponsorBlockMode: String, CaseIterable, Identifiable {

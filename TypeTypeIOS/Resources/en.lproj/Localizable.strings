@@ -1755,3 +1755,12 @@
 "Play on %@" = "Play on %@";
 "Play on TV" = "Play on TV";
 "Remote" = "Remote";
+"All caught up" = "All caught up";
+"You watched every video loaded here." = "You watched every video loaded here.";
+"Show watched videos" = "Show watched videos";
+"Hide watched videos" = "Hide watched videos";
+"Watched videos in Subscriptions" = "Watched videos in Subscriptions";
+"Videos you finished stay in the Subscriptions feed." = "Videos you finished stay in the Subscriptions feed.";
+"Counts as watched" = "Counts as watched";
+"Last minute" = "Last minute";
+"When a video counts as watched on cards and in Subscriptions." = "When a video counts as watched on cards and in Subscriptions.";

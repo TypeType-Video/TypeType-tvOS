@@ -122,6 +122,18 @@ struct TVSettingsRows: View {
       toggle("rectangle.portrait", "Shorts", "Short vertical videos in lists and search.", !settings.hideShorts) {
         $0.hideShorts.toggle()
       }
+      if let hidesWatched = settings.hideWatchedSubscriptionVideos {
+        toggle("eye", "Watched videos in Subscriptions", "Videos you finished stay in the Subscriptions feed.", !hidesWatched) {
+          $0.hideWatchedSubscriptionVideos = !hidesWatched
+        }
+      }
+      if let threshold = settings.watchedThresholdPercent {
+        choice("checkmark.circle", "Counts as watched", "When a video counts as watched on cards and in Subscriptions.",
+               LiveWatchedRule.thresholds.map { TVChoice(id: String($0), label: $0 == 0 ? String(localized: "Last minute") : "\($0) %") },
+               String(LiveWatchedRule.thresholds.contains(threshold) ? threshold : 0)) { value in
+          { $0.watchedThresholdPercent = Int(value) ?? 0 }
+        }
+      }
       if let hidesMembersOnly = settings.hideMembersOnlyContent {
         toggle("person.badge.key", "Members-only videos", "Videos reserved for channel members.", !hidesMembersOnly) {
           $0.hideMembersOnlyContent = !hidesMembersOnly

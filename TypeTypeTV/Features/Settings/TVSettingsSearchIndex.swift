@@ -28,6 +28,8 @@ enum TVSettingsSearchIndex {
     (.content, "rectangle.inset.bottomtrailing.filled", "End screens"),
     (.content, "text.bubble", "Comments"),
     (.content, "rectangle.portrait", "Shorts"),
+    (.content, "eye", "Watched videos in Subscriptions"),
+    (.content, "checkmark.circle", "Counts as watched"),
     (.content, "person.badge.key", "Members-only videos"),
     (.content, "slider.horizontal.3", "Home page by algorithm"),
     (.blocked, "nosign", "Blocked channels"),

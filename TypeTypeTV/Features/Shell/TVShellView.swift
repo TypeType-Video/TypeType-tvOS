@@ -124,7 +124,9 @@ struct TVShellView: View {
     }
     .modifier(TVServerStatusOverlay(monitor: coordinator.dependencies.serverStatus, runs: true))
     .onChange(of: account.settings) { _, settings in
-      if let settings { coordinator.dependencies.playbackCoordinator.applySettings(settings) }
+      guard let settings else { return }
+      coordinator.dependencies.playbackCoordinator.applySettings(settings)
+      coordinator.dependencies.watchProgress.thresholdPercent = settings.watchedThresholdPercent ?? 0
     }
     .fullScreenCover(item: $playing) { video in
       TVPlayerScreen(video: video, playback: coordinator.dependencies.playbackCoordinator, dependencies: coordinator.dependencies,
