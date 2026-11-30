@@ -8,12 +8,15 @@ struct TVSubscriptionsView: View {
   let onOpen: (LiveVideoItem) -> Void
   let onOpenChannel: (String) -> Void
 
-  private static let columns = 3
-  private static let cardWidth: CGFloat = 536
+  static let columns = 3
+  static let cardWidth: CGFloat = 536
 
   init(dependencies: AppDependencies, reset: Int, onOpen: @escaping (LiveVideoItem) -> Void,
        onOpenChannel: @escaping (String) -> Void) {
-    _model = StateObject(wrappedValue: LiveSubscriptionsViewModel(service: dependencies.subscriptionsService))
+    _model = StateObject(wrappedValue: LiveSubscriptionsViewModel(
+      service: dependencies.subscriptionsService, settingsService: dependencies.settingsService,
+      watchProgress: dependencies.watchProgress
+    ))
     self.dependencies = dependencies
     self.reset = reset
     self.onOpen = onOpen
@@ -38,7 +41,7 @@ struct TVSubscriptionsView: View {
               }
               .id(selected.channelURL)
             } else {
-              allFeed
+              TVSubscriptionsAllFeed(model: model, columns: Self.columns, cardWidth: Self.cardWidth, onOpen: onOpen)
             }
           }
           .padding(.vertical, 40)
@@ -52,21 +55,6 @@ struct TVSubscriptionsView: View {
     .background(TVPalette.ink.ignoresSafeArea())
     .task { await model.prepare() }
     .onChange(of: reset) { _, _ in selected = nil }
-  }
-
-  @ViewBuilder
-  private var allFeed: some View {
-    if model.videos.isEmpty, model.state == .loading || model.state == .idle {
-      ProgressView().frame(maxWidth: .infinity).padding(.top, 120)
-    } else if case let .failed(message) = model.state, model.videos.isEmpty {
-      TVScreenFailure(message: message) { Task { await model.reload() } }
-    } else if model.videos.isEmpty {
-      TVEmptyPane(systemImage: "play.rectangle.on.rectangle", title: "No videos yet",
-                  detail: "New videos from the channels you subscribe to appear here.")
-    } else {
-      TVVideoGrid(videos: model.videos, isLoadingMore: model.isLoadingMore, columnCount: Self.columns,
-                  cardWidth: Self.cardWidth, onOpen: onOpen) { Task { await model.loadMore() } }
-    }
   }
 }
 

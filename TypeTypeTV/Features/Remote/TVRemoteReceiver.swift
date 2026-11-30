@@ -84,8 +84,6 @@ final class TVRemoteReceiver: ObservableObject {
     return state
   }
 
-  // The phone draws its screen from this state: a change goes out at once, otherwise every 2 s while playing and
-  // every 5 s at rest, as TypeType TV does.
   private func publish(_ service: LiveRemoteServiceProtocol) async {
     var last: LiveRemoteState?
     var sentAt = ContinuousClock.now

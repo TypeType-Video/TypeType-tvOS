@@ -108,6 +108,42 @@ final class LiveSubscriptionsViewModelTests: XCTestCase {
   }
 }
 
+extension LiveSubscriptionsViewModelTests {
+  func testWatchedVideosHideOnceTheirProgressIsKnown() async {
+    let watched = LiveVideoItemFixture.make(id: "watched", url: "https://video.test/watched")
+    let fresh = LiveVideoItemFixture.make(id: "fresh", url: "https://video.test/fresh")
+    let service = SubscriptionsStub(pages: [LiveSubscriptionFeedPage(videos: [watched, fresh], nextPage: nil)])
+    var settings = LiveSettings()
+    settings.hideWatchedSubscriptionVideos = true
+    settings.watchedThresholdPercent = 0
+    let store = LiveWatchProgressStore()
+    store.loader = { _ in ["https://video.test/watched": 590_000] }
+    let viewModel = LiveSubscriptionsViewModel(
+      service: service, settingsService: WatchedSettingsStub(settings: settings), watchProgress: store
+    )
+
+    await viewModel.reload()
+
+    XCTAssertEqual(viewModel.visibleVideos.map(\.id), ["fresh"])
+    XCTAssertEqual(viewModel.hidesWatched, true)
+  }
+}
+
+private final class WatchedSettingsStub: LiveSettingsServiceProtocol {
+  var settings: LiveSettings
+
+  init(settings: LiveSettings) {
+    self.settings = settings
+  }
+
+  func settings() async throws -> LiveSettings { settings }
+
+  func update(_ settings: LiveSettings) async throws -> LiveSettings {
+    self.settings = settings
+    return settings
+  }
+}
+
 private final class SubscriptionsStub: LiveSubscriptionsServiceProtocol {
   var pages: [LiveSubscriptionFeedPage]
   private(set) var cursors: [String?] = []
