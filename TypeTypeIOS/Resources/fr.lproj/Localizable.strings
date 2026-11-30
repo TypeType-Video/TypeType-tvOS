@@ -1764,3 +1764,12 @@
 "Counts as watched" = "Vidéo considérée comme vue";
 "Last minute" = "Dernière minute";
 "When a video counts as watched on cards and in Subscriptions." = "À partir de quand une vidéo compte comme vue sur les vignettes et dans les abonnements.";
+"Other languages" = "Autres langues";
+"All languages" = "Toutes les langues";
+"%lld languages" = "%lld langues";
+"Live languages" = "Langues des lives";
+"Lives on the Live tab, in categories and in tags are limited to the chosen languages." = "Les lives de l'onglet Direct, des catégories et des tags se limitent aux langues choisies.";
+"No live in these languages right now." = "Aucun live dans ces langues pour le moment.";
+"Follow state unknown" = "État du suivi inconnu";
+"Checks again whether you follow this channel." = "Vérifie à nouveau si vous suivez cette chaîne.";
+"Chooses the languages of the lives shown." = "Choisit la langue des lives affichés.";

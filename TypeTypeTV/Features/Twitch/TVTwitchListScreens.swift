@@ -5,6 +5,7 @@ struct TVTwitchStreamsScreen: View {
   let onPlay: (LiveVideoItem) -> Void
   let onRoute: (TVRoute) -> Void
   @StateObject private var list: LiveTwitchPagedList<LiveTwitchStream>
+  @AppStorage(LiveTwitchLanguages.storageKey) private var languages = ""
 
   init(
     title: Text, load: @escaping (String?) async throws -> LiveTwitchPage<LiveTwitchStream>,
@@ -19,14 +20,20 @@ struct TVTwitchStreamsScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 40) {
-        title.font(TVType.headline).foregroundStyle(TVPalette.textHigh)
-        TVTwitchStreamGrid(list: list, empty: "No live right now.") { onPlay(LiveTwitchPlayback.item(live: $0)) }
+        HStack(spacing: 32) {
+          title.font(TVType.headline).foregroundStyle(TVPalette.textHigh)
+          TVTwitchLanguageButton()
+        }
+        TVTwitchStreamGrid(list: list, empty: TVTwitchLanguageButton.emptyText(languages)) {
+          onPlay(LiveTwitchPlayback.item(live: $0))
+        }
       }
       .padding(.horizontal, TVDimens.safeStart)
       .padding(.vertical, 40)
     }
     .tvReportsScroll()
     .tvContentEdges()
+    .onChange(of: languages) { _, _ in Task { await list.reload() } }
     .task { await list.prepare() }
   }
 }

@@ -7,11 +7,14 @@ struct LiveTwitchView: View {
   @State private var path = NavigationPath()
   @State private var query = ""
   @State private var submittedQuery = ""
+  @AppStorage(LiveTwitchLanguages.storageKey) private var languages = ""
 
   init(service: LiveTwitchServiceProtocol) {
     self.service = service
     _games = StateObject(wrappedValue: LiveTwitchPagedList { try await service.games(after: $0) })
-    _streams = StateObject(wrappedValue: LiveTwitchPagedList { try await service.streams(after: $0) })
+    _streams = StateObject(wrappedValue: LiveTwitchPagedList {
+      try await service.streams(after: $0, language: LiveTwitchLanguages.current)
+    })
   }
 
   var body: some View {
@@ -46,6 +49,10 @@ struct LiveTwitchView: View {
       .navigationDestination(for: LiveTwitchRoute.self) { route in
         LiveTwitchDestination(route: route, service: service)
       }
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
+      }
+      .onChange(of: languages) { _, _ in Task { await streams.reload() } }
       .task {
         async let categories: Void = games.prepare()
         async let lives: Void = streams.prepare()
@@ -75,7 +82,7 @@ struct LiveTwitchView: View {
       }
       VStack(alignment: .leading, spacing: 12) {
         Text("Popular lives").liveSectionHeader()
-        LiveTwitchStreamGrid(list: streams, empty: "No live right now.", identifier: "live.twitch.streams.more")
+        LiveTwitchStreamGrid(list: streams, empty: LiveTwitchStreamsView.emptyText(languages), identifier: "live.twitch.streams.more")
       }
     }
     .padding(.top, 8)
@@ -93,11 +100,11 @@ struct LiveTwitchDestination: View {
       LiveTwitchChannelView(login: login, service: service)
     case let .game(slug, name):
       LiveTwitchStreamsView(title: Text(verbatim: name), identifier: "live.twitch.game.more") {
-        try await service.gameStreams(slug: slug, after: $0).streams
+        try await service.gameStreams(slug: slug, after: $0, language: LiveTwitchLanguages.current).streams
       }
     case let .tag(tag):
       LiveTwitchStreamsView(title: Text("\(tag) lives"), identifier: "live.twitch.tag.more") {
-        try await service.tagStreams(tag: tag, after: $0)
+        try await service.tagStreams(tag: tag, after: $0, language: LiveTwitchLanguages.current)
       }
     case .linkAccount:
       if let account { LiveTwitchLinkPage(service: account) }
@@ -109,6 +116,11 @@ struct LiveTwitchStreamsView: View {
   let title: Text
   let identifier: String
   @StateObject private var list: LiveTwitchPagedList<LiveTwitchStream>
+  @AppStorage(LiveTwitchLanguages.storageKey) private var languages = ""
+
+  static func emptyText(_ languages: String) -> LocalizedStringKey {
+    LiveTwitchLanguages.chosen(languages).isEmpty ? "No live right now." : "No live in these languages right now."
+  }
 
   init(title: Text, identifier: String, load: @escaping (String?) async throws -> LiveTwitchPage<LiveTwitchStream>) {
     self.title = title
@@ -118,12 +130,16 @@ struct LiveTwitchStreamsView: View {
 
   var body: some View {
     ScrollView {
-      LiveTwitchStreamGrid(list: list, empty: "No live right now.", identifier: identifier)
+      LiveTwitchStreamGrid(list: list, empty: Self.emptyText(languages), identifier: identifier)
         .padding()
     }
     .background(LiveThemeBackground().ignoresSafeArea())
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
+    }
+    .onChange(of: languages) { _, _ in Task { await list.reload() } }
     .refreshable { await list.reload() }
     .task { await list.prepare() }
   }

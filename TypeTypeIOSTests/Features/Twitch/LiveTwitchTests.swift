@@ -4,7 +4,7 @@ import XCTest
 final class LiveTwitchServiceTests: XCTestCase {
   func testDecodesAStreamPageAndAsksForTheNextCursor() async throws {
     let client = TwitchClient(body: Self.streamsPage)
-    let page = try await LiveTwitchService(apiClient: client).streams(after: "abc")
+    let page = try await LiveTwitchService(apiClient: client).streams(after: "abc", language: nil)
 
     XCTAssertEqual(page.items.map(\.user.login), ["blender_org"])
     XCTAssertEqual(page.items.first?.game?.slug, "art")
@@ -41,9 +41,10 @@ final class LiveTwitchServiceTests: XCTestCase {
 
   func testAGameStreamsAnswerKeepsItsGameAndPage() async throws {
     let client = TwitchClient(body: #"{"game":{"id":"1","name":"Art","slug":"art"},"streams":{"items":[],"hasMore":false}}"#)
-    let answer = try await LiveTwitchService(apiClient: client).gameStreams(slug: "art", after: nil)
+    let answer = try await LiveTwitchService(apiClient: client).gameStreams(slug: "art", after: nil, language: "fr,en")
 
     XCTAssertEqual(client.endpoint?.path, "/twitch/games/art/streams")
+    XCTAssertTrue(client.endpoint?.queryItems.contains(URLQueryItem(name: "language", value: "fr,en")) == true)
     XCTAssertEqual(answer.game?.name, "Art")
     XCTAssertTrue(answer.streams.items.isEmpty)
   }
@@ -247,5 +248,15 @@ final class LiveTwitchArchiveTimeTests: XCTestCase {
     XCTAssertNil(LiveTwitchArchiveTime.rewindTarget(3_580, range: 3_600))
     XCTAssertEqual(LiveTwitchArchiveTime.rewindTarget(3_000.4, range: 3_600), 3_000)
     XCTAssertNil(LiveTwitchArchiveTime.rewindTarget(10, range: 0))
+  }
+}
+
+final class LiveTwitchLanguagesTests: XCTestCase {
+  func testLanguagesKeepTwitchOrderAndOnlyKnownCodes() {
+    XCTAssertEqual(LiveTwitchLanguages.chosen("FR,XX,EN"), ["EN", "FR"])
+    XCTAssertEqual(LiveTwitchLanguages.query("ZH_HK,FR"), "fr,zh_hk")
+    XCTAssertNil(LiveTwitchLanguages.query(""))
+    XCTAssertEqual(LiveTwitchLanguages.toggling("FR", in: "EN,FR"), "EN")
+    XCTAssertEqual(LiveTwitchLanguages.toggling("DE", in: "EN"), "DE,EN")
   }
 }

@@ -8,6 +8,7 @@ struct TVTwitchView: View {
   @StateObject private var games: LiveTwitchPagedList<LiveTwitchGame>
   @StateObject private var streams: LiveTwitchPagedList<LiveTwitchStream>
   @State private var query = ""
+  @AppStorage(LiveTwitchLanguages.storageKey) private var languages = ""
 
   init(
     service: LiveTwitchServiceProtocol, account: LiveTwitchAccountServiceProtocol?,
@@ -18,17 +19,23 @@ struct TVTwitchView: View {
     self.onPlay = onPlay
     self.onRoute = onRoute
     _games = StateObject(wrappedValue: LiveTwitchPagedList { try await service.games(after: $0) })
-    _streams = StateObject(wrappedValue: LiveTwitchPagedList { try await service.streams(after: $0) })
+    _streams = StateObject(wrappedValue: LiveTwitchPagedList {
+      try await service.streams(after: $0, language: LiveTwitchLanguages.current)
+    })
   }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 56) {
-        TextField(String(localized: "Search Twitch"), text: $query)
-          .onSubmit(search)
-          .accessibilityLabel(Text("Search Twitch"))
-          .frame(maxWidth: 1000)
-          .padding(.horizontal, TVDimens.safeStart)
+        HStack(spacing: 32) {
+          TextField(String(localized: "Search Twitch"), text: $query)
+            .onSubmit(search)
+            .accessibilityLabel(Text("Search Twitch"))
+            .frame(maxWidth: 1000)
+          TVTwitchLanguageButton()
+        }
+        .focusSection()
+        .padding(.horizontal, TVDimens.safeStart)
         if let account { TVTwitchFollowedRows(account: account, onPlay: onPlay, onRoute: onRoute) }
         if !games.items.isEmpty {
           VStack(alignment: .leading, spacing: 24) {
@@ -48,7 +55,9 @@ struct TVTwitchView: View {
         }
         VStack(alignment: .leading, spacing: 24) {
           TVTwitchSectionTitle(title: "Popular lives")
-          TVTwitchStreamGrid(list: streams, empty: "No live right now.") { onPlay(LiveTwitchPlayback.item(live: $0)) }
+          TVTwitchStreamGrid(list: streams, empty: TVTwitchLanguageButton.emptyText(languages)) {
+            onPlay(LiveTwitchPlayback.item(live: $0))
+          }
         }
         .padding(.horizontal, TVDimens.safeStart)
       }
@@ -56,6 +65,7 @@ struct TVTwitchView: View {
     }
     .tvReportsScroll()
     .tvContentEdges()
+    .onChange(of: languages) { _, _ in Task { await streams.reload() } }
     .task {
       async let categories: Void = games.prepare()
       async let lives: Void = streams.prepare()

@@ -1,10 +1,10 @@
 import Foundation
 
 protocol LiveTwitchServiceProtocol {
-  func streams(after: String?) async throws -> LiveTwitchPage<LiveTwitchStream>
+  func streams(after: String?, language: String?) async throws -> LiveTwitchPage<LiveTwitchStream>
   func games(after: String?) async throws -> LiveTwitchPage<LiveTwitchGame>
-  func gameStreams(slug: String, after: String?) async throws -> LiveTwitchGameStreams
-  func tagStreams(tag: String, after: String?) async throws -> LiveTwitchPage<LiveTwitchStream>
+  func gameStreams(slug: String, after: String?, language: String?) async throws -> LiveTwitchGameStreams
+  func tagStreams(tag: String, after: String?, language: String?) async throws -> LiveTwitchPage<LiveTwitchStream>
   func channel(login: String) async throws -> LiveTwitchChannel
   func channelVideos(login: String, after: String?) async throws -> LiveTwitchPage<LiveTwitchVideo>
   func channelClips(login: String, after: String?) async throws -> LiveTwitchPage<LiveTwitchClip>
@@ -22,20 +22,20 @@ struct LiveTwitchService: LiveTwitchServiceProtocol {
 
   let apiClient: APIClient
 
-  func streams(after: String?) async throws -> LiveTwitchPage<LiveTwitchStream> {
-    try await get("/twitch/streams", after: after)
+  func streams(after: String?, language: String?) async throws -> LiveTwitchPage<LiveTwitchStream> {
+    try await get("/twitch/streams", after: after, extra: Self.languageItems(language))
   }
 
   func games(after: String?) async throws -> LiveTwitchPage<LiveTwitchGame> {
     try await get("/twitch/games", after: after)
   }
 
-  func gameStreams(slug: String, after: String?) async throws -> LiveTwitchGameStreams {
-    try await get("/twitch/games/\(Self.segment(slug))/streams", after: after)
+  func gameStreams(slug: String, after: String?, language: String?) async throws -> LiveTwitchGameStreams {
+    try await get("/twitch/games/\(Self.segment(slug))/streams", after: after, extra: Self.languageItems(language))
   }
 
-  func tagStreams(tag: String, after: String?) async throws -> LiveTwitchPage<LiveTwitchStream> {
-    try await get("/twitch/tags/\(Self.segment(tag))/streams", after: after)
+  func tagStreams(tag: String, after: String?, language: String?) async throws -> LiveTwitchPage<LiveTwitchStream> {
+    try await get("/twitch/tags/\(Self.segment(tag))/streams", after: after, extra: Self.languageItems(language))
   }
 
   func channel(login: String) async throws -> LiveTwitchChannel {
@@ -102,6 +102,11 @@ struct LiveTwitchService: LiveTwitchServiceProtocol {
 
   // URLSessionAPIClient sets URLComponents.path, which encodes spaces and accents itself; only a slash would split
   // the segment.
+  static func languageItems(_ language: String?) -> [URLQueryItem] {
+    guard let language, !language.isEmpty else { return [] }
+    return [URLQueryItem(name: "language", value: language)]
+  }
+
   static func segment(_ value: String) -> String {
     value.replacingOccurrences(of: "/", with: " ")
   }

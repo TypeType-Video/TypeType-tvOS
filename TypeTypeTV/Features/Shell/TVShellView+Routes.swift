@@ -25,9 +25,9 @@ extension TVShellView {
       case let .channel(login):
         TVTwitchChannelScreen(login: login, service: twitch, account: coordinator.dependencies.twitchAccountService, onPlay: { playing = $0 }) { push($0) }
       case let .game(slug, name):
-        TVTwitchStreamsScreen(title: Text(verbatim: name), load: { try await twitch.gameStreams(slug: slug, after: $0).streams }, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchStreamsScreen(title: Text(verbatim: name), load: { try await twitch.gameStreams(slug: slug, after: $0, language: LiveTwitchLanguages.current).streams }, onPlay: { playing = $0 }) { push($0) }
       case let .tag(tag):
-        TVTwitchStreamsScreen(title: Text("\(tag) lives"), load: { try await twitch.tagStreams(tag: tag, after: $0) }, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchStreamsScreen(title: Text("\(tag) lives"), load: { try await twitch.tagStreams(tag: tag, after: $0, language: LiveTwitchLanguages.current) }, onPlay: { playing = $0 }) { push($0) }
       case .linkAccount:
         if let account = coordinator.dependencies.twitchAccountService { TVTwitchLinkScreen(service: account) }
       }
