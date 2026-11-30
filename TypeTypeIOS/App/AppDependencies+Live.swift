@@ -180,6 +180,8 @@ extension AppDependencies {
       twitchService: LiveTwitchService(apiClient: client),
       twitchAccountService: LiveTwitchAccountService(apiClient: client),
       twitchChatService: LiveTwitchChatService(transport: URLSessionLiveChatTransport(client: client)),
+      remoteService: LiveRemoteService(apiClient: client),
+      remoteStreams: LiveRemoteStreams(transport: URLSessionLiveChatTransport(client: client)),
       serverStatus: LiveServerStatusMonitor(service: LiveServerEventsService(transport: URLSessionLiveChatTransport(client: client))),
       recommenderService: LiveRecommenderService(apiClient: client),
       platform: platform,
