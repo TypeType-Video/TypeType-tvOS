@@ -35,6 +35,8 @@ enum TVSettingsSearchIndex {
     (.performance, "person.crop.circle.badge.clock", "Animated profile picture"),
     (.performance, "photo", "Background picture"),
     (.performance, "sparkles", "Startup intro"),
+    (.remote, "tv", "TV name"),
+    (.remote, "dot.radiowaves.left.and.right", "Phone remote"),
     (.account, "rectangle.portrait.and.arrow.right", "Sign out"),
     (.account, "checkmark.circle", "Mark all as read"),
     (.linked, "link", "Linked accounts"),

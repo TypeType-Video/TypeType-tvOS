@@ -35,6 +35,7 @@ struct TVSettingsRows: View {
       }
     case .blocked: blocked
     case .performance: performance
+    case .remote: TVRemoteSettingsRows()
     case .account: account
     case .linked:
       if let youtube = coordinator.dependencies.youtubeSessionService,
