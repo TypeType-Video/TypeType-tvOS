@@ -122,9 +122,23 @@ struct LiveRemoteControllerView: View {
   private func wideButton(_ symbol: String, _ label: Text, key: LiveRemoteKey, compact: Bool = false) -> some View {
     Button { model.send(.key(key)) } label: {
       Group {
-        if compact { Image(systemName: symbol) } else { Label { label } icon: { Image(systemName: symbol) } }
+        if compact {
+          Image(systemName: symbol)
+        } else {
+          ViewThatFits(in: .horizontal) {
+            Label { label } icon: { Image(systemName: symbol) }
+            VStack(spacing: 4) {
+              Image(systemName: symbol)
+              label.font(.footnote.weight(.semibold))
+            }
+          }
+        }
       }
       .font(.body.weight(.semibold))
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
       .frame(maxWidth: .infinity, minHeight: 50)
       .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
       .contentShape(Rectangle())
