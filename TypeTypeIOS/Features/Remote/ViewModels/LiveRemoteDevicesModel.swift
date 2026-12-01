@@ -10,13 +10,18 @@ final class LiveRemoteDevicesModel: ObservableObject {
   @Published private(set) var supported = true
   private(set) var service: LiveRemoteServiceProtocol?
   private(set) var streams: LiveRemoteStreams?
+  private var scope: String?
 
-  // The instance or the account can change under the same view: each run starts from the current dependencies.
-  func run(service: LiveRemoteServiceProtocol?, streams: LiveRemoteStreams?) async {
+  // The instance or the account can change under the same view: each run starts from the current dependencies. The
+  // list is only emptied for another scope: returning to the app must not hide the TV button under a finger.
+  func run(scope: String, service: LiveRemoteServiceProtocol?, streams: LiveRemoteStreams?) async {
     self.service = service
     self.streams = streams
     supported = service != nil && streams != nil
-    devices = []
+    if scope != self.scope || !supported {
+      self.scope = scope
+      devices = []
+    }
     await run()
   }
 
@@ -30,7 +35,8 @@ final class LiveRemoteDevicesModel: ObservableObject {
   func refresh() async {
     guard let service, supported else { return }
     do {
-      devices = try await service.devices()
+      let listed = try await service.devices()
+      if listed != devices { devices = listed }
     } catch LiveRemoteFailure.unsupported {
       supported = false
       devices = []

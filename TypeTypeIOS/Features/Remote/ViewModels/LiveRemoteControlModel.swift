@@ -39,7 +39,7 @@ final class LiveRemoteControlModel: ObservableObject {
     Task {
       do {
         try await service.send(command, to: deviceID)
-        if problem == .tooFast { problem = nil }
+        problem = nil
       } catch let failure as LiveRemoteFailure {
         problem = failure
       } catch {

@@ -119,6 +119,10 @@ extension LiveAuthenticatedAppView {
   // The remote lists the TVs of a signed-in account while the app is in front; a guest has no TVs to reach.
   func followRemoteDevices() async {
     guard scenePhase == .active, let user = coordinator.currentUser, !user.id.hasPrefix("guest:") else { return }
-    await remoteDevices.run(service: coordinator.dependencies.remoteService, streams: coordinator.dependencies.remoteStreams)
+    await remoteDevices.run(
+      scope: coordinator.identityScopeID,
+      service: coordinator.dependencies.remoteService,
+      streams: coordinator.dependencies.remoteStreams
+    )
   }
 }

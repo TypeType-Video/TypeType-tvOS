@@ -69,3 +69,40 @@ private struct RemoteTransportStub: LiveRemoteTransport {
     }
   }
 }
+
+@MainActor
+final class LiveRemoteDevicesModelTests: XCTestCase {
+  func testComingBackWithTheSameAccountKeepsTheTVButton() async throws {
+    let model = LiveRemoteDevicesModel()
+    let listed = RemoteServiceStub(devices: [LiveRemoteState(deviceID: "appletv-1", name: "Salon", screen: .home)])
+    let waiting = RemoteServiceStub(devices: [], waits: true)
+    let streams = LiveRemoteStreams(transport: RemoteTransportStub(bytes: []), pause: { _ in throw CancellationError() })
+
+    let first = Task { await model.run(scope: "account-a", service: listed, streams: streams) }
+    while model.devices.isEmpty { await Task.yield() }
+    first.cancel()
+
+    let again = Task { await model.run(scope: "account-a", service: waiting, streams: streams) }
+    for _ in 0..<20 { await Task.yield() }
+    XCTAssertEqual(model.devices.map(\.deviceID), ["appletv-1"])
+    again.cancel()
+
+    let other = Task { await model.run(scope: "account-b", service: waiting, streams: streams) }
+    for _ in 0..<20 { await Task.yield() }
+    XCTAssertTrue(model.devices.isEmpty)
+    other.cancel()
+  }
+}
+
+private struct RemoteServiceStub: LiveRemoteServiceProtocol {
+  let devices: [LiveRemoteState]
+  var waits = false
+
+  func devices() async throws -> [LiveRemoteState] {
+    if waits { try await Task.sleep(for: .seconds(60)) }
+    return devices
+  }
+
+  func send(_ command: LiveRemoteCommand, to deviceID: String) async throws {}
+  func publish(_ state: LiveRemoteState) async throws {}
+}
