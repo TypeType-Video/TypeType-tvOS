@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveTwitchLanguageButton: View {
   @AppStorage(LiveTwitchLanguages.storageKey) private var stored = ""
   @State private var picking = false
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   var body: some View {
     let chosen = LiveTwitchLanguages.chosen(stored)
@@ -20,13 +21,14 @@ struct LiveTwitchLanguageButton: View {
     .accessibilityValue(Text(verbatim: LiveTwitchLanguages.summary(stored)))
     .accessibilityHint(Text("Chooses the languages of the lives shown."))
     .accessibilityIdentifier("live.twitch.languages")
-    .sheet(isPresented: $picking) { LiveTwitchLanguageSheet() }
+    .sheet(isPresented: $picking) { LiveTwitchLanguageSheet(opensLarge: horizontalSizeClass == .regular) }
   }
 }
 
 private struct LiveTwitchLanguageSheet: View {
   @AppStorage(LiveTwitchLanguages.storageKey) private var stored = ""
   @Environment(\.dismiss) private var dismiss
+  let opensLarge: Bool
 
   var body: some View {
     let chosen = Set(LiveTwitchLanguages.chosen(stored))
@@ -52,7 +54,7 @@ private struct LiveTwitchLanguageSheet: View {
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(opensLarge ? [.large] : [.medium, .large])
     .presentationDragIndicator(.visible)
   }
 
