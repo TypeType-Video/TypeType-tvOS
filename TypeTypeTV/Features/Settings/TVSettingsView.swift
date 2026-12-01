@@ -66,7 +66,7 @@ struct TVSettingsView: View {
   }
 
   var body: some View {
-    ZStack {
+    ZStack(alignment: .topLeading) {
       HStack(alignment: .top, spacing: 64) {
         VStack(alignment: .leading, spacing: 12) {
           Text("Settings").font(TVType.headline).foregroundStyle(TVPalette.textHigh).padding(.bottom, 12)
@@ -74,13 +74,21 @@ struct TVSettingsView: View {
             .frame(width: 460)
             .padding(.bottom, 16)
             .accessibilityLabel(Text("Search settings"))
-          ForEach(TVSettingsGroup.allCases) { item in
-            Button { railFocus = item } label: {
-              Label(item.title, systemImage: item.systemImage)
+          ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 12) {
+              ForEach(TVSettingsGroup.allCases) { item in
+                Button { railFocus = item } label: {
+                  Label(item.title, systemImage: item.systemImage)
+                }
+                .tvRailItem(item, selection: $group, focus: $railFocus)
+              }
             }
-            .tvRailItem(item, selection: $group, focus: $railFocus)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 24)
           }
+          .padding(.horizontal, -24)
         }
+        .frame(width: 460)
         .focusSection()
         ScrollView(.vertical) {
           VStack(alignment: .leading, spacing: 18) {
