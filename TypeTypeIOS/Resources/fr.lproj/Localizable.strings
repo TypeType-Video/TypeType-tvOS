@@ -1782,3 +1782,7 @@
 "Press any button to come back." = "Appuyez sur n'importe quel bouton pour revenir.";
 "Enter a valid server URL." = "Saisissez une adresse de serveur valide.";
 "This server already exists." = "Ce serveur existe déjà.";
+"No channel is on yet: turn on the channels whose new videos should reach this phone." = "Aucune chaîne n'est activée : activez celles dont les nouvelles vidéos doivent arriver sur ce téléphone.";
+"Background App Refresh is off for TypeType" = "L'actualisation en arrière-plan est désactivée pour TypeType";
+"Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Sans elle, iOS ne peut pas chercher les nouvelles vidéos et les lives quand TypeType est fermée.";
+"TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType cherche les nouvelles vidéos et les lives en arrière-plan quand iOS le permet : une notification peut arriver un peu après la vidéo.";

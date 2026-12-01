@@ -51,16 +51,18 @@ final class LiveBackgroundRefreshCoordinator {
 
   func handle(_ task: BGAppRefreshTask) async {
     scheduleRefresh()
-    let refreshTask = Task { [weak dependencies] in
-      guard let dependencies else { return }
-      await dependencies.notificationCenter.refresh()
-      await Self.postNewNotifications(dependencies)
-    }
+    let refreshTask = Task { await refreshNow() }
     task.expirationHandler = {
       refreshTask.cancel()
     }
     await refreshTask.value
     task.setTaskCompleted(success: !refreshTask.isCancelled)
+  }
+
+  func refreshNow() async {
+    guard let dependencies else { return }
+    await dependencies.notificationCenter.refresh()
+    await Self.postNewNotifications(dependencies)
   }
 
   private static func postNewNotifications(_ dependencies: AppDependencies) async {

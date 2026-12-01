@@ -34,6 +34,10 @@ struct LiveNotificationChannelsSection: View {
         }
         .accessibilityIdentifier("live.notification-settings.disable-all")
       }
+    } footer: {
+      if !channels.contains(where: { $0.preference.enabled }) {
+        Text("No channel is on yet: turn on the channels whose new videos should reach this phone.")
+      }
     }
   }
 
@@ -85,15 +89,29 @@ struct LiveNotificationPermissionSection: View {
       case .denied:
         VStack(alignment: .leading, spacing: 8) {
           Label("Notifications are off for TypeType in iOS", systemImage: "bell.slash")
-          Button("Open iOS Settings") {
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-              UIApplication.shared.open(url)
-            }
-          }
+          Button("Open iOS Settings", action: openSettings)
         }
+      }
+      if UIApplication.shared.backgroundRefreshStatus != .available {
+        VStack(alignment: .leading, spacing: 8) {
+          Label("Background App Refresh is off for TypeType", systemImage: "arrow.clockwise.circle")
+          Text("Without it, iOS cannot look for new videos and lives while TypeType is closed.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          Button("Open iOS Settings", action: openSettings)
+        }
+        .accessibilityIdentifier("live.notification-settings.background-refresh")
       }
     } header: {
       Text("On this device").liveSectionHeader()
+    } footer: {
+      Text("TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.")
+    }
+  }
+
+  private func openSettings() {
+    if let url = URL(string: UIApplication.openSettingsURLString) {
+      UIApplication.shared.open(url)
     }
   }
 }

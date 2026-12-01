@@ -1782,3 +1782,7 @@
 "Press any button to come back." = "Press any button to come back.";
 "Enter a valid server URL." = "Enter a valid server URL.";
 "This server already exists." = "This server already exists.";
+"No channel is on yet: turn on the channels whose new videos should reach this phone." = "No channel is on yet: turn on the channels whose new videos should reach this phone.";
+"Background App Refresh is off for TypeType" = "Background App Refresh is off for TypeType";
+"Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Without it, iOS cannot look for new videos and lives while TypeType is closed.";
+"TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.";
