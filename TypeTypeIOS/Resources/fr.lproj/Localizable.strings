@@ -1777,3 +1777,6 @@
 "Loads the home again." = "Recharge l'accueil.";
 "Tyme and Piko" = "Tyme et Piko";
 "By Situla, MIT license" = "Par Situla, licence MIT";
+"Clock when idle" = "Horloge en veille";
+"Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time." = "Affiche une horloge après 5 minutes sans utiliser la télécommande, hors du lecteur. L'économiseur d'écran de l'Apple TV démarre toujours à son heure.";
+"Press any button to come back." = "Appuyez sur n'importe quel bouton pour revenir.";

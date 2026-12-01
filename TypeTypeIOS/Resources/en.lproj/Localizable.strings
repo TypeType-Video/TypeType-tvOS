@@ -1777,3 +1777,6 @@
 "Loads the home again." = "Loads the home again.";
 "Tyme and Piko" = "Tyme and Piko";
 "By Situla, MIT license" = "By Situla, MIT license";
+"Clock when idle" = "Clock when idle";
+"Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time." = "Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time.";
+"Press any button to come back." = "Press any button to come back.";

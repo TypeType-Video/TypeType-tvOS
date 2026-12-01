@@ -23,6 +23,9 @@ extension TVSettingsRows {
     TVSettingRow(systemImage: "photo", title: "Background picture",
                  summary: "Shows the selected video's picture behind the home and video pages. Turn it off on a slow box.",
                  trailing: .toggle(backdrop)) { backdrop.toggle() }
+    TVSettingRow(systemImage: "clock", title: "Clock when idle",
+                 summary: "Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time.",
+                 trailing: .toggle(clockScreensaver)) { clockScreensaver.toggle() }
     TVSettingRow(systemImage: "sparkles", title: "Startup intro", summary: "The animation and sound when the app opens.",
                  trailing: .value(introLabel(intro))) {
       picker = TVPickerRequest(

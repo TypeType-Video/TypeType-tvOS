@@ -27,6 +27,7 @@ extension EnvironmentValues {
 
 extension TVShellView {
   var remoteScreen: LiveRemoteScreen {
+    if screensaver { return .screensaver }
     if playing != nil { return .player }
     switch tab {
     case .search: return paths.isEmpty(.search) ? .search : .browse
@@ -37,6 +38,10 @@ extension TVShellView {
   }
 
   func handleRemote(_ command: LiveRemoteCommand) {
+    if screensaver {
+      screensaver = false
+      if case .wake = command { return }
+    }
     switch command {
     case .play:
       remote.controller?.resume()

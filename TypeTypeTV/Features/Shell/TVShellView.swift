@@ -8,6 +8,7 @@ struct TVShellView: View {
   @State var playing: LiveVideoItem?
   @State var playbackEnded = 0
   @State var menuRequest: TVVideoMenuRequest?
+  @State var screensaver = false
   @State var remoteSearch = TVRemoteSearchRequest()
   @StateObject var remote = TVRemoteReceiver()
   @State private var contentScrolled = false
@@ -120,6 +121,7 @@ struct TVShellView: View {
     .animation(.easeOut(duration: 0.26), value: menuRequest?.video.canonicalID)
     .background(TVPalette.ink.ignoresSafeArea())
     .environment(\.liveReactions, coordinator.dependencies.reactions)
+    .modifier(TVClockScreensaver(allowed: playing == nil && menuRequest == nil, showing: $screensaver))
     .environment(\.livePrewarm) { video in
       coordinator.dependencies.playbackPrewarmer?.prewarm(video)
     }
