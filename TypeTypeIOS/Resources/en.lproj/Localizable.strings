@@ -1780,3 +1780,5 @@
 "Clock when idle" = "Clock when idle";
 "Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time." = "Shows a clock after 5 minutes without using the remote, outside the player. The Apple TV screensaver still starts at its own time.";
 "Press any button to come back." = "Press any button to come back.";
+"Enter a valid server URL." = "Enter a valid server URL.";
+"This server already exists." = "This server already exists.";

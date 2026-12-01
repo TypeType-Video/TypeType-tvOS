@@ -20,6 +20,21 @@ final class RootCoordinatorTests: XCTestCase {
     super.tearDown()
   }
 
+  func testTypingAKnownAddressGoesBackToThatServer() async throws {
+    let dependencies = try makeDependencies()
+    let coordinator = RootCoordinator(dependencies: dependencies)
+    await coordinator.bootstrap()
+    try await coordinator.addServer(name: "Beta", urlInput: "https://beta.example.test")
+    let first = try XCTUnwrap(coordinator.selectedServer)
+
+    try await coordinator.addServer(name: "", urlInput: "https://other.example.test")
+    XCTAssertNotEqual(coordinator.selectedServer?.id, first.id)
+
+    try await coordinator.addServer(name: "", urlInput: "https://beta.example.test")
+    XCTAssertEqual(coordinator.selectedServer?.id, first.id)
+    XCTAssertEqual(dependencies.serverStore.allServers().count, 2)
+  }
+
   func testConnectLoginRestoreAndLogoutLifecycle() async throws {
     let dependencies = try makeDependencies()
     let coordinator = RootCoordinator(dependencies: dependencies)

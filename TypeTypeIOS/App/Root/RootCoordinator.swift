@@ -59,6 +59,11 @@ final class RootCoordinator: ObservableObject {
       name: name,
       urlInput: urlInput
     )
+    // Apple TV has no list of saved instances: typing a known address is how a viewer goes back to it.
+    if let known = dependencies.serverStore.allServers().first(where: { $0.baseURLString == server.baseURLString }) {
+      await selectServer(known)
+      return
+    }
     guard let baseURL = server.baseURL else {
       throw ServerStoreError.invalidURL
     }

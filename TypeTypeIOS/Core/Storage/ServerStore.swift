@@ -7,9 +7,9 @@ enum ServerStoreError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .invalidURL:
-      return "Enter a valid server URL."
+      return String(localized: "Enter a valid server URL.")
     case .duplicateURL:
-      return "This server already exists."
+      return String(localized: "This server already exists.")
     }
   }
 }
