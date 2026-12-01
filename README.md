@@ -66,6 +66,7 @@ playlists, and settings are the same as on the web and on your phone.
   follow channels.
 - Choose the home page algorithm, refresh the home, and see server restarts,
   updates, and outages.
+- See a clock after five idle minutes outside the player.
 - Control the TV from TypeType on an iPhone signed in to the same account:
   search, open a video, play, pause, seek and change the volume.
 - Hide watched videos from Subscriptions and choose when a video counts as
