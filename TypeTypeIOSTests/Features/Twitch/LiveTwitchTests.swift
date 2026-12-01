@@ -114,6 +114,20 @@ final class LiveTwitchPagedListTests: XCTestCase {
     XCTAssertEqual(list.items.map(\.id), ["a"])
   }
 
+  func testACancelledPullToRefreshStillFinishesTheReload() async {
+    let list = LiveTwitchPagedList<Item> { _ in
+      try await Task.sleep(for: .milliseconds(200))
+      return LiveTwitchPage(items: [Item(id: "a")], cursor: nil, hasMore: false)
+    }
+
+    let refresh = Task { await list.reload() }
+    refresh.cancel()
+    await refresh.value
+
+    XCTAssertEqual(list.state, .loaded)
+    XCTAssertEqual(list.items.map(\.id), ["a"])
+  }
+
   private struct Item: Identifiable, Decodable {
     let id: String
   }

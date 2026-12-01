@@ -35,9 +35,16 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
     await reload()
   }
 
+  // Pull to refresh cancels its task when the content it refreshes is rebuilt: the request runs in a task of its own,
+  // or the list would stay on its spinner for good.
   func reload() async {
+    await Task { await performReload() }.value
+  }
+
+  private func performReload() async {
     generation += 1
     let current = generation
+    let shown = items
     state = .loading
     moreFailed = false
     do {
@@ -48,7 +55,8 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
       hasMore = page.hasMore
       state = .loaded
     } catch is CancellationError {
-      return
+      guard current == generation else { return }
+      state = shown.isEmpty ? .idle : .loaded
     } catch {
       guard current == generation else { return }
       state = .failed(LiveTwitchFailure.message(for: error))
