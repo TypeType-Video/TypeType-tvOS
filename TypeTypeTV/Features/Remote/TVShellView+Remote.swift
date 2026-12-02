@@ -61,7 +61,7 @@ extension TVShellView {
     case let .key(key):
       press(key)
     case let .text(text):
-      playing = nil
+      closePlayer()
       tab = .search
       paths.popToRoot(.search)
       remoteSearch = TVRemoteSearchRequest(id: remoteSearch.id + 1, text: text)
@@ -76,7 +76,7 @@ extension TVShellView {
     case .volumeDown: return remote.changeVolume(by: -0.1)
     case .mute: return remote.toggleMute()
     case .home:
-      playing = nil
+      closePlayer()
       menuRequest = nil
       tab = .home
       return
@@ -98,11 +98,19 @@ extension TVShellView {
 
   private func goBack() {
     if let session = remote.player {
-      if !session.back() { playing = nil }
+      if !session.back() { closePlayer() }
       return
     }
     if menuRequest != nil { return menuRequest = nil }
     if !paths.isEmpty(tab) { paths.pop(tab) }
+  }
+
+  private func closePlayer() {
+    guard playing != nil else { return }
+    let playback = coordinator.dependencies.playbackCoordinator
+    playback.controller?.flushHistory()
+    playback.close()
+    playing = nil
   }
 
   private func openFromRemote(_ link: String) {
@@ -110,8 +118,8 @@ extension TVShellView {
     switch LiveMediaLinkResolver.destination(for: url) {
     case let .video(video): playing = video
     case let .twitch(twitch): playing = LiveTwitchPlayback.item(for: twitch)
-    case let .channel(channel): playing = nil; openChannel(channel)
-    case let .playlist(playlist): playing = nil; push(.playlist(playlist))
+    case let .channel(channel): closePlayer(); openChannel(channel)
+    case let .playlist(playlist): closePlayer(); push(.playlist(playlist))
     case nil: TVJournal.note("remote", "open: link not understood")
     }
   }
