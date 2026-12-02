@@ -5,9 +5,12 @@ final class TVRemoteReceiver: ObservableObject {
   static let deviceKey = "tv.remote.device-id"
   static let nameKey = "tv.remote.name"
   static let nameLimit = 40
+  static let volumeSteps = 10
 
   @Published private(set) var status: LiveRemoteLinkStatus?
   @Published private(set) var name: String
+  @Published private(set) var volumeStep = TVRemoteReceiver.volumeSteps
+  @Published private(set) var volumeChanges = 0
   let deviceID: String
   var screen = LiveRemoteScreen.home
   weak var player: TVPlayerSession?
@@ -51,6 +54,8 @@ final class TVRemoteReceiver: ObservableObject {
   func attach(_ session: TVPlayerSession, controller: LivePlayerController) {
     player = session
     self.controller = controller
+    controller.player.volume = gain
+    applyVolume(to: controller.nativePlayback)
   }
 
   func detach(_ session: TVPlayerSession) {
@@ -59,12 +64,20 @@ final class TVRemoteReceiver: ObservableObject {
     controller = nil
   }
 
-  func changeVolume(by delta: Float) {
+  func changeVolume(by steps: Int) {
     guard let controller else { return }
-    let current = controller.nativePlayback?.player.volume ?? controller.player.volume
-    let next = min(max(current + delta, 0), 1)
-    controller.nativePlayback?.player.volume = next
-    controller.player.volume = next
+    volumeStep = min(max(volumeStep + steps, 0), Self.volumeSteps)
+    volumeChanges += 1
+    controller.player.volume = gain
+    controller.nativePlayback?.player.volume = gain
+  }
+
+  func applyVolume(to native: LiveNativePlayback?) {
+    native?.player.volume = gain
+  }
+
+  private var gain: Float {
+    volumeStep == 0 ? 0 : Float(pow(10, Double(volumeStep - Self.volumeSteps) * 3 / 20))
   }
 
   func toggleMute() {

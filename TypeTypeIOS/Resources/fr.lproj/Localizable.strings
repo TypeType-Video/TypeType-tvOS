@@ -1725,6 +1725,7 @@
 "Right" = "Droite";
 "Volume up" = "Monter le volume";
 "Volume down" = "Baisser le volume";
+"Volume" = "Volume";
 "Mute" = "Couper le son";
 "Swipe to move, tap to select" = "Glissez pour vous déplacer, touchez pour valider";
 "Touch surface" = "Surface tactile";

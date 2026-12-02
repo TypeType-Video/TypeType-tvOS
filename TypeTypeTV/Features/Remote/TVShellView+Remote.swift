@@ -72,8 +72,8 @@ extension TVShellView {
 
   private func press(_ key: LiveRemoteKey) {
     switch key {
-    case .volumeUp: return remote.changeVolume(by: 0.1)
-    case .volumeDown: return remote.changeVolume(by: -0.1)
+    case .volumeUp: return remote.changeVolume(by: 1)
+    case .volumeDown: return remote.changeVolume(by: -1)
     case .mute: return remote.toggleMute()
     case .home:
       closePlayer()

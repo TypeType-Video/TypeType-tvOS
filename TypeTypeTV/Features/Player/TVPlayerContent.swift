@@ -97,6 +97,7 @@ struct TVPlayerContent: View {
       if case let .failed(message) = controller.state {
         TVPlayerFailure(message: message, onRetry: controller.retry, onClose: onClose)
       }
+      if let remote { TVRemoteVolumeHUD(remote: remote) }
     }
     .animation(.easeOut(duration: 0.2), value: session.controlsVisible)
     .animation(.easeOut(duration: 0.2), value: chatVisible)
@@ -136,6 +137,7 @@ struct TVPlayerContent: View {
       remote?.attach(session, controller: controller)
     }
     .onDisappear { remote?.detach(session) }
+    .onReceive(controller.$nativePlayback) { remote?.applyVolume(to: $0) }
     .task { await prepareActions() }
     .task { await twitchChat.run() }
   }
