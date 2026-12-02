@@ -5,6 +5,7 @@ enum TVChatLayout: String, CaseIterable {
   case beside
 
   static let key = "tv.chat.layout"
+  static let shownKey = "tv.chat.shown"
 
   var title: String {
     switch self {

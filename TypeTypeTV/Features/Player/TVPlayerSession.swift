@@ -24,7 +24,9 @@ final class TVPlayerSession: ObservableObject {
   @Published var relatedOpen = false
   @Published var upNextDismissed = false
   @Published var statsShown = false
-  @Published var chatShown = true
+  @Published var chatShown = UserDefaults.standard.object(forKey: TVChatLayout.shownKey) as? Bool ?? true {
+    didSet { UserDefaults.standard.set(chatShown, forKey: TVChatLayout.shownKey) }
+  }
   @Published var panel: Panel?
   var menuEntry: String?
   private var panelFromMenu = false
