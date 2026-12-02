@@ -52,6 +52,7 @@ struct TVTwitchView: View {
             }
             .scrollClipDisabled()
           }
+          .focusSection()
         }
         VStack(alignment: .leading, spacing: 24) {
           TVTwitchSectionTitle(title: "Popular lives")
@@ -60,6 +61,7 @@ struct TVTwitchView: View {
           }
         }
         .padding(.horizontal, TVDimens.safeStart)
+        .focusSection()
       }
       .padding(.vertical, 40)
     }
@@ -88,13 +90,22 @@ struct TVTwitchStreamGrid: View {
 
   var body: some View {
     TVTwitchPaged(list: list, empty: empty) {
-      LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 48, alignment: .top), count: 3), alignment: .leading, spacing: 56) {
-        ForEach(list.items) { stream in
-          TVTwitchStreamCard(stream: stream) { onOpen(stream) }
-            .onAppear { if stream.id == list.items.last?.id { Task { await list.loadMore() } } }
+      VStack(alignment: .leading, spacing: 56) {
+        HStack(alignment: .top, spacing: 48) {
+          ForEach(list.items.prefix(3)) { card($0).frame(width: 520, alignment: .topLeading) }
+        }
+        if list.items.count > 3 {
+          LazyVGrid(columns: Array(repeating: GridItem(.fixed(520), spacing: 48, alignment: .top), count: 3), alignment: .leading, spacing: 56) {
+            ForEach(list.items.dropFirst(3)) { card($0) }
+          }
         }
       }
     }
+  }
+
+  private func card(_ stream: LiveTwitchStream) -> some View {
+    TVTwitchStreamCard(stream: stream) { onOpen(stream) }
+      .onAppear { if stream.id == list.items.last?.id { Task { await list.loadMore() } } }
   }
 }
 
