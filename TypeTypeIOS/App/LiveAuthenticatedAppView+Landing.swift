@@ -10,26 +10,28 @@ extension LiveAuthenticatedAppView {
     else {
       return
     }
+    coordinator.dependencies.playbackCoordinator.applySettings(settings)
+    coordinator.dependencies.watchProgress.thresholdPercent = settings.watchedThresholdPercent ?? 0
     switch settings.defaultLandingPage {
     case "subscriptions":
       selectedTab.wrappedValue = .subscriptions
     case "history":
-      librarySection = .history
-      selectedTab.wrappedValue = .library
+      openLibrary(.history)
     case "playlists":
-      librarySection = .playlists
-      selectedTab.wrappedValue = .library
+      openLibrary(.playlists)
     case "watch-later":
-      librarySection = .watchLater
-      selectedTab.wrappedValue = .library
+      openLibrary(.watchLater)
     case "favorites":
-      librarySection = .favorites
-      selectedTab.wrappedValue = .library
+      openLibrary(.favorites)
     case "downloads":
-      librarySection = .downloads
-      selectedTab.wrappedValue = .library
+      openLibrary(.downloads)
     default:
       selectedTab.wrappedValue = .home
     }
+  }
+
+  private func openLibrary(_ section: LiveLibrarySection) {
+    librarySection = libraryLayout.opening(section)
+    selectedTab.wrappedValue = .library
   }
 }

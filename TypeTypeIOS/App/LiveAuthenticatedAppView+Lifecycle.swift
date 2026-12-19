@@ -41,15 +41,28 @@ extension LiveAuthenticatedAppView {
   }
 
   func startSession() async {
+    notificationCenter.startPolling()
+    coordinator.dependencies.platform.backgroundRefresh.scheduleRefresh()
+    Task { await askForNotificationsOnce() }
     coordinator.dependencies.playbackService?.preconnectMedia()
     if let page = try? await coordinator.dependencies.historyService.history(
       query: nil, from: nil, to: nil, limit: 50, offset: 0
     ) {
       coordinator.dependencies.watchProgress.seed(fromHistory: page)
     }
-    notificationCenter.startPolling()
-    coordinator.dependencies.platform.backgroundRefresh.scheduleRefresh()
     await applyDefaultLandingPage()
+  }
+
+  // New videos and lives reach the phone only as local notifications: iOS asks once, as soon as an account is in.
+  func askForNotificationsOnce() async {
+    guard let user = coordinator.currentUser, !user.id.hasPrefix("guest:") else { return }
+    let permission = coordinator.dependencies.notificationPermissionManager
+    guard await permission.currentStatus() == .notDetermined else { return }
+    do {
+      _ = try await permission.requestAuthorization()
+    } catch {
+      AppLogger.app.failure("Asking for notifications", error)
+    }
   }
 
   func openDownloadsForDebugLaunch() {
@@ -80,6 +93,16 @@ extension LiveAuthenticatedAppView {
       }
     } else if scenePhase == .background {
       coordinator.dependencies.platform.backgroundRefresh.scheduleRefresh()
+      #if DEBUG
+      // The simulator cannot schedule background tasks: UI tests run the same refresh when the app leaves.
+      if CommandLine.arguments.contains("--typetype-refresh-on-background") {
+        let assertion = UIApplication.shared.beginBackgroundTask()
+        Task {
+          await coordinator.dependencies.platform.backgroundRefresh.refreshNow()
+          UIApplication.shared.endBackgroundTask(assertion)
+        }
+      }
+      #endif
     }
   }
 
@@ -95,6 +118,19 @@ extension LiveAuthenticatedAppView {
   }
 
   func presentPendingIncomingMediaLink() {
+    if let pending = coordinator.pendingIncomingURL, LiveShortLinkService.code(of: pending) != nil,
+      let shortLinks = coordinator.dependencies.shortLinkService {
+      coordinator.pendingIncomingURL = nil
+      Task {
+        let target = await shortLinks.resolve(pending)
+        if LiveShortLinkService.code(of: target) == nil {
+          coordinator.pendingIncomingURL = target
+        } else if case let .video(video) = LiveMediaLinkResolver.destination(for: pending, serverURL: coordinator.selectedServer?.baseURL) {
+          playbackCoordinator.open(video)
+        }
+      }
+      return
+    }
     guard incomingMediaLink == nil,
       let link = coordinator.consumeIncomingMediaLink()
     else {
