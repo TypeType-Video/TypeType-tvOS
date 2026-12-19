@@ -11,11 +11,13 @@ final class TVRemoteReceiver: ObservableObject {
   @Published private(set) var name: String
   @Published private(set) var volumeStep = TVRemoteReceiver.volumeSteps
   @Published private(set) var volumeChanges = 0
+  @Published private(set) var announcement: TVRemoteAnnouncement?
   let deviceID: String
   var screen = LiveRemoteScreen.home
   weak var player: TVPlayerSession?
   weak var controller: LivePlayerController?
   private let defaults: UserDefaults
+  private var announcementEnd: Task<Void, Never>?
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
@@ -62,6 +64,16 @@ final class TVRemoteReceiver: ObservableObject {
     guard player === session else { return }
     player = nil
     controller = nil
+  }
+
+  func announce(_ label: String, title: String) {
+    announcement = TVRemoteAnnouncement(label: label, title: title)
+    AccessibilityNotification.Announcement("\(label). \(title)").post()
+    announcementEnd?.cancel()
+    announcementEnd = Task {
+      guard (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+      announcement = nil
+    }
   }
 
   func changeVolume(by steps: Int) {

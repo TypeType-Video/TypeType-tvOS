@@ -58,13 +58,12 @@ extension TVShellView {
       remote.player?.seek(by: TimeInterval(milliseconds) / 1_000)
     case let .open(url):
       openFromRemote(url)
+    case let .queue(video, next):
+      enqueue(video, next: next)
     case let .key(key):
       press(key)
     case let .text(text):
-      closePlayer()
-      tab = .search
-      paths.popToRoot(.search)
-      remoteSearch = TVRemoteSearchRequest(id: remoteSearch.id + 1, text: text)
+      receive(text)
     case let .rename(name):
       remote.rename(name)
     }
@@ -103,31 +102,5 @@ extension TVShellView {
     }
     if menuRequest != nil { return menuRequest = nil }
     if !paths.isEmpty(tab) { paths.pop(tab) }
-  }
-
-  private func closePlayer() {
-    guard playing != nil else { return }
-    let playback = coordinator.dependencies.playbackCoordinator
-    playback.controller?.flushHistory()
-    playback.close()
-    playing = nil
-  }
-
-  private func openFromRemote(_ link: String) {
-    guard let url = URL(string: link) else { return }
-    Task { openFromRemote(await coordinator.dependencies.shortLinkService?.resolve(url) ?? url) }
-  }
-
-  private func openFromRemote(_ url: URL) {
-    switch LiveMediaLinkResolver.destination(
-      for: url, serverURL: coordinator.dependencies.serverStore.selectedServer()?.baseURL,
-      plugins: coordinator.dependencies.serviceSelection.services.filter(\.isPlugin)
-    ) {
-    case let .video(video): playing = video
-    case let .twitch(twitch): playing = LiveTwitchPlayback.item(for: twitch)
-    case let .channel(channel): closePlayer(); openChannel(channel)
-    case let .playlist(playlist): closePlayer(); push(.playlist(playlist))
-    case nil: TVJournal.note("remote", "open: link not understood")
-    }
   }
 }
