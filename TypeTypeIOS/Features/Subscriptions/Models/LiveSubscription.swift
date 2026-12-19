@@ -34,6 +34,8 @@ struct LiveSubscriptionGroup: Codable, Equatable, Hashable, Identifiable {
   let channelCount: Int
   let createdAt: Int64
   let updatedAt: Int64
+  // Nil on a server that cannot keep a group out of the "All" feed.
+  var hiddenFromAll: Bool? = nil
 }
 
 enum LiveSubscriptionFilter: Equatable, Hashable {

@@ -24,6 +24,10 @@ struct LiveSubscriptionGroupNamePayload: Encodable, Equatable {
   let name: String
 }
 
+struct LiveSubscriptionGroupHiddenPayload: Encodable, Equatable {
+  let hiddenFromAll: Bool
+}
+
 struct LiveSubscriptionGroupChannelsPayload: Encodable, Equatable {
   let channelURLs: [String]
 

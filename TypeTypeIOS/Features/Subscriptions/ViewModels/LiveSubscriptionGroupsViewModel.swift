@@ -56,6 +56,11 @@ final class LiveSubscriptionGroupsViewModel: ObservableObject {
     syncFromSource()
   }
 
+  func setGroup(_ group: LiveSubscriptionGroup, hiddenFromAll: Bool) async {
+    await source.setGroup(group, hiddenFromAll: hiddenFromAll)
+    syncFromSource()
+  }
+
   func deleteGroup(_ group: LiveSubscriptionGroup) async {
     await source.deleteGroup(group)
     syncFromSource()

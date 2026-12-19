@@ -4,11 +4,11 @@ extension LiveSubscriptionsViewModel {
   var filterLabel: String {
     switch filter {
     case .all:
-      return "All subscriptions"
+      return String(localized: "All subscriptions")
     case .ungrouped:
-      return "Ungrouped"
+      return String(localized: "Ungrouped")
     case .shorts:
-      return "Shorts"
+      return String(localized: "Shorts")
     case let .group(_, name):
       return name
     }
@@ -51,6 +51,17 @@ extension LiveSubscriptionsViewModel {
         self.filter = .group(id: group.id, name: name)
       }
     }
+  }
+
+  func setGroup(_ group: LiveSubscriptionGroup, hiddenFromAll: Bool) async {
+    guard !isMutatingGroups, group.hiddenFromAll != nil else { return }
+    await performGroupMutation {
+      try await self.service.setGroup(id: group.id, hiddenFromAll: hiddenFromAll)
+      if let index = self.groups.firstIndex(where: { $0.id == group.id }) {
+        self.groups[index].hiddenFromAll = hiddenFromAll
+      }
+    }
+    if groupActionError == nil, filter == .all { await reload() }
   }
 
   func deleteGroup(_ group: LiveSubscriptionGroup) async {

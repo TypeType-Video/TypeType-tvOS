@@ -59,13 +59,19 @@ extension LiveSubscriptionsService {
   }
 
   func renameGroup(id: String, name: String) async throws {
+    try await updateGroup(id: id, with: LiveSubscriptionGroupNamePayload(name: name))
+  }
+
+  func setGroup(id: String, hiddenFromAll: Bool) async throws {
+    try await updateGroup(id: id, with: LiveSubscriptionGroupHiddenPayload(hiddenFromAll: hiddenFromAll))
+  }
+
+  private func updateGroup(id: String, with change: some Encodable) async throws {
     try await apiClient.request(
       APIEndpoint(
         path: "/subscriptions/groups/\(id)",
         method: .put,
-        body: try APIEndpoint.jsonBody(
-          LiveSubscriptionGroupNamePayload(name: name)
-        ),
+        body: try APIEndpoint.jsonBody(change),
         requiresAuth: true
       )
     )

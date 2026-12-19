@@ -23,6 +23,7 @@ protocol LiveSubscriptionsServiceProtocol {
   func memberships(channelURLs: [String]) async throws -> [LiveSubscriptionGroupMembership]
   func createGroup(name: String) async throws -> LiveSubscriptionGroup
   func renameGroup(id: String, name: String) async throws
+  func setGroup(id: String, hiddenFromAll: Bool) async throws
   func deleteGroup(id: String) async throws
   func addChannels(_ channelURLs: [String], toGroup id: String) async throws
   func removeChannel(_ channelURL: String, fromGroup id: String) async throws
@@ -71,6 +72,7 @@ extension LiveSubscriptionsServiceProtocol {
   }
 
   func renameGroup(id: String, name: String) async throws {}
+  func setGroup(id: String, hiddenFromAll: Bool) async throws {}
   func deleteGroup(id: String) async throws {}
 
   func addChannels(

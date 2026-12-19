@@ -38,20 +38,28 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   @Published var hidesWatched: Bool?
   @Published var autoLoadPaused = false
   @Published private(set) var feedWait: LiveFeedWait?
+  @Published var news: LiveFeedNews?
 
   let service: LiveSubscriptionsServiceProtocol
   let settingsService: LiveSettingsServiceProtocol?
   let watchProgress: LiveWatchProgressStore?
   private var nextPage: String?
-  private var requestID = UUID()
+  private(set) var requestID = UUID()
+  private(set) var openedAt = Date.now
+  var checkedAt = Date.now
+  var isRefreshing = false
+  var isAtTop = true
+  let newsTiming: NewsTiming
   private var progressObservation: AnyCancellable?
 
   init(
     service: LiveSubscriptionsServiceProtocol,
     settingsService: LiveSettingsServiceProtocol? = nil,
-    watchProgress: LiveWatchProgressStore? = nil
+    watchProgress: LiveWatchProgressStore? = nil,
+    newsTiming: NewsTiming = NewsTiming()
   ) {
     self.service = service
+    self.newsTiming = newsTiming
     self.settingsService = settingsService
     self.watchProgress = watchProgress
     progressObservation = watchProgress?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
@@ -87,6 +95,7 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     let request = UUID()
     requestID = request
     feedWait = nil
+    news = nil
     state = .loading
     return request
   }
@@ -117,9 +126,10 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     do {
       let page = try await load()
       guard request == requestID else { return }
-      videos = uniqueVisible(page.videos)
-      nextPage = page.nextPage
-      autoLoadPaused = false
+      apply(page)
+      isRefreshing = page.refreshing
+      openedAt = .now
+      checkedAt = .now
       state = .loaded
       feedWait = nil
       await watchProgress?.load(videos)
@@ -131,10 +141,24 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     }
   }
 
+  private func apply(_ page: LiveSubscriptionFeedPage) {
+    videos = LiveHomeViewModel.uniqueVisibleVideos(page.videos)
+    nextPage = page.nextPage
+    autoLoadPaused = false
+  }
+
+  func showNews() {
+    guard let news else { return }
+    requestID = UUID()
+    self.news = nil
+    apply(news.page)
+  }
+
   func loadMore() async {
     guard !isLoadingMore, let nextPage, !nextPage.isEmpty else {
       return
     }
+    let request = requestID
     isLoadingMore = true
     defer { isLoadingMore = false }
     do {
@@ -142,9 +166,10 @@ final class LiveSubscriptionsViewModel: ObservableObject {
         nextPage: nextPage,
         filter: filter
       )
+      guard request == requestID else { return }
       let existing = Set(videos.map(\.canonicalID))
       let shownBefore = visibleVideos.count
-      let added = uniqueVisible(page.videos).filter { !existing.contains($0.canonicalID) }
+      let added = LiveHomeViewModel.uniqueVisibleVideos(page.videos).filter { !existing.contains($0.canonicalID) }
       videos.append(contentsOf: added)
       self.nextPage = page.nextPage
       await watchProgress?.load(added)
@@ -152,12 +177,14 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch let error as NetworkError {
+      guard request == requestID else { return }
       if case .statusCode(409, _, _) = error {
         await reload()
         return
       }
       state = .failed(message(for: error))
     } catch {
+      guard request == requestID else { return }
       state = .failed(message(for: error))
     }
   }
@@ -178,15 +205,6 @@ final class LiveSubscriptionsViewModel: ObservableObject {
       await reload()
     } catch {
       state = .failed(message(for: error))
-    }
-  }
-
-  private func uniqueVisible(
-    _ candidates: [LiveVideoItem]
-  ) -> [LiveVideoItem] {
-    var seen: Set<String> = []
-    return candidates.filter {
-      seen.insert($0.canonicalID).inserted
     }
   }
 
