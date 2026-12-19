@@ -1,5 +1,12 @@
 import SwiftUI
 
+struct LiveVideoRemoval {
+  let title: LocalizedStringKey
+  var systemImage = "trash"
+  var role: ButtonRole? = .destructive
+  let action: () -> Void
+}
+
 struct LiveVideoQuickActionsModifier: ViewModifier {
   @StateObject var viewModel: LiveVideoQuickActionsViewModel
   @State var presentsDownload = false
@@ -9,16 +16,14 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
   @ObservedObject var playbackCoordinator: LivePlaybackCoordinator
   let dependencies: AppDependencies
   let onOpenChannel: (() -> Void)?
-  let removeLabel: String?
-  let onRemove: (() -> Void)?
+  let removal: LiveVideoRemoval?
   let onNotInterested: (() -> Void)?
 
   init(
     video: LiveVideoItem,
     dependencies: AppDependencies,
     onOpenChannel: (() -> Void)?,
-    removeLabel: String?,
-    onRemove: (() -> Void)?,
+    removal: LiveVideoRemoval?,
     onNotInterested: (() -> Void)?
   ) {
     self.dependencies = dependencies
@@ -31,8 +36,7 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
       )
     )
     self.onOpenChannel = onOpenChannel
-    self.removeLabel = removeLabel
-    self.onRemove = onRemove
+    self.removal = removal
     self.onNotInterested = onNotInterested
   }
 
@@ -107,8 +111,7 @@ extension View {
     video: LiveVideoItem,
     dependencies: AppDependencies,
     onOpenChannel: (() -> Void)? = nil,
-    removeLabel: String? = nil,
-    onRemove: (() -> Void)? = nil,
+    removal: LiveVideoRemoval? = nil,
     onNotInterested: (() -> Void)? = nil
   ) -> some View {
     modifier(
@@ -116,8 +119,7 @@ extension View {
         video: video,
         dependencies: dependencies,
         onOpenChannel: onOpenChannel,
-        removeLabel: removeLabel,
-        onRemove: onRemove,
+        removal: removal,
         onNotInterested: onNotInterested
       )
     )

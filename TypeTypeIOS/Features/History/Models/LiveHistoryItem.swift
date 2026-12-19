@@ -13,6 +13,7 @@ struct LiveHistoryItem: Decodable, Equatable, Identifiable {
   let watchedAt: Int64
   let publishedAt: Int64?
   let viewCount: Int64
+  let hiddenFromContinue: Bool
 
   init(
     id: String,
@@ -26,7 +27,8 @@ struct LiveHistoryItem: Decodable, Equatable, Identifiable {
     progress: Int64 = 0,
     watchedAt: Int64 = 0,
     publishedAt: Int64? = nil,
-    viewCount: Int64 = 0
+    viewCount: Int64 = 0,
+    hiddenFromContinue: Bool = false
   ) {
     self.id = id
     self.url = url
@@ -40,6 +42,7 @@ struct LiveHistoryItem: Decodable, Equatable, Identifiable {
     self.watchedAt = watchedAt
     self.publishedAt = publishedAt
     self.viewCount = viewCount
+    self.hiddenFromContinue = hiddenFromContinue
   }
 
   var thumbnailURL: URL? { URL(string: thumbnail) }
@@ -86,7 +89,7 @@ struct LiveHistoryItem: Decodable, Equatable, Identifiable {
     case id, url, title, thumbnail, channelName
     case channelURL = "channelUrl"
     case channelAvatar, duration, progress, watchedAt
-    case publishedAt, viewCount
+    case publishedAt, viewCount, hiddenFromContinue
   }
 
   init(from decoder: Decoder) throws {
@@ -128,5 +131,6 @@ struct LiveHistoryItem: Decodable, Equatable, Identifiable {
     ))
     viewCount = (try? values.decodeIfPresent(Int64.self, forKey: .viewCount))
       ?? 0
+    hiddenFromContinue = (try? values.decodeIfPresent(Bool.self, forKey: .hiddenFromContinue)) ?? false
   }
 }

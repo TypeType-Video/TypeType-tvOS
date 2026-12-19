@@ -7,7 +7,7 @@ extension LiveHomeViewModel {
     var seen: Set<String> = []
     return items
       .filter { item in
-        guard item.progress > 0, item.duration > 0 else {
+        guard item.progress > 0, item.duration > 0, !item.hiddenFromContinue else {
           return false
         }
         let watched = item.duration > 60

@@ -6,6 +6,8 @@ final class LiveHiddenVideos: ObservableObject {
   @Published private(set) var videoURLs: Set<String> = []
   @Published private(set) var channelURLs: Set<String> = []
   @Published var hidesMembersOnly = false
+  @Published private var placeIDs: [LiveHiddenPlace: Set<String>] = [:]
+  private var confirmedPlaceIDs: [LiveHiddenPlace: Set<String>] = [:]
 
   func hides(_ video: LiveVideoItem) -> Bool {
     videoURLs.contains(video.url)
@@ -34,9 +36,47 @@ final class LiveHiddenVideos: ObservableObject {
     }
   }
 
+  func visible(_ videos: [LiveVideoItem], in place: LiveHiddenPlace) -> [LiveVideoItem] {
+    visible(videos).filter { !isHidden($0, in: place) }
+  }
+
+  func isHidden(_ video: LiveVideoItem, in place: LiveHiddenPlace) -> Bool {
+    hiddenIDs(in: place).contains(video.canonicalID)
+  }
+
+  func hiddenIDs(in place: LiveHiddenPlace) -> Set<String> {
+    placeIDs[place] ?? []
+  }
+
+  func setHidden(_ isHidden: Bool, _ video: LiveVideoItem, in place: LiveHiddenPlace) {
+    confirmedPlaceIDs[place]?.remove(video.canonicalID)
+    if isHidden {
+      placeIDs[place, default: []].insert(video.canonicalID)
+    } else {
+      placeIDs[place]?.remove(video.canonicalID)
+    }
+  }
+
+  func confirm(_ video: LiveVideoItem, in place: LiveHiddenPlace) {
+    confirmedPlaceIDs[place, default: []].insert(video.canonicalID)
+  }
+
+  // Taken before a list reloads: only what the server had already saved by then can be left to its answer.
+  func confirmedIDs(in place: LiveHiddenPlace) -> Set<String> {
+    confirmedPlaceIDs[place] ?? []
+  }
+
+  func forget(_ ids: Set<String>, in place: LiveHiddenPlace) {
+    guard !ids.isEmpty else { return }
+    placeIDs[place]?.subtract(ids)
+    confirmedPlaceIDs[place]?.subtract(ids)
+  }
+
   func clear() {
     videoURLs = []
     channelURLs = []
+    placeIDs = [:]
+    confirmedPlaceIDs = [:]
   }
 }
 

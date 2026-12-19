@@ -54,9 +54,9 @@ extension LiveVideoQuickActionsModifier {
       Label("Download", systemImage: "arrow.down.circle")
     }
 
-    if let removeLabel, let onRemove {
-      Button(role: .destructive, action: onRemove) {
-        Label(removeLabel, systemImage: "trash")
+    if let removal {
+      Button(role: removal.role, action: removal.action) {
+        Label(removal.title, systemImage: removal.systemImage)
       }
     }
 
