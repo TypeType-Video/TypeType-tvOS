@@ -5,6 +5,7 @@ struct LiveCommentRow: View {
   let comment: LiveCommentItem
   @ObservedObject var threads: LiveCommentThreads
   let voice: LiveCommentVoicePlayer
+  let translations: LiveCommentTranslations
   let animatesGIFs: Bool
   let onChannel: (String) -> Void
   let onSeekTimestamp: (Double) -> Void
@@ -23,15 +24,13 @@ struct LiveCommentRow: View {
       VStack(alignment: .leading, spacing: 7) {
         authorLine
 
-        InteractiveText(
-          text: comment.displayText,
+        LiveCommentText(
+          comment: comment,
           font: .body,
-          lineLimit: nil,
+          translations: translations,
           onSeekTimestamp: onSeekTimestamp,
           onOpenURL: onOpenURL
         )
-          .foregroundStyle(.primary)
-          .textSelection(.enabled)
 
         LiveCommentAttachments(comment: comment, voice: voice, animatesGIFs: animatesGIFs)
 
@@ -83,6 +82,7 @@ struct LiveCommentRow: View {
         LiveCommentReplyRow(
           comment: reply,
           voice: voice,
+          translations: translations,
           animatesGIFs: animatesGIFs,
           onChannel: onChannel,
           onSeekTimestamp: onSeekTimestamp,

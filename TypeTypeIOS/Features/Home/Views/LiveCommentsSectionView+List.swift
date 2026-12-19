@@ -68,6 +68,7 @@ extension LiveCommentsSectionView {
           comment: comment,
           threads: threads,
           voice: voice,
+          translations: viewModel.translations,
           animatesGIFs: dependencies.appPreferences.preferences.commentsAnimateGIFs,
           onChannel: onChannel,
           onSeekTimestamp: onSeekTimestamp,

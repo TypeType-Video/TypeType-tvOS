@@ -11,6 +11,7 @@ protocol LiveCommentsServiceProtocol {
   ) async throws -> LiveCommentsPage
   func search(url: String, query: String, cursor: String?) async throws -> LiveCommentSearchPage
   func voiceAudio(url: String) async throws -> Data
+  func translate(_ text: String, to language: String) async throws -> String
 }
 
 extension LiveCommentsServiceProtocol {
@@ -19,6 +20,10 @@ extension LiveCommentsServiceProtocol {
   }
 
   func voiceAudio(url: String) async throws -> Data {
+    throw NetworkError.statusCode(404, nil)
+  }
+
+  func translate(_ text: String, to language: String) async throws -> String {
     throw NetworkError.statusCode(404, nil)
   }
 }
@@ -82,6 +87,19 @@ final class LiveCommentsService: LiveCommentsServiceProtocol {
     )
   }
 
+  func translate(_ text: String, to language: String) async throws -> String {
+    try await apiClient.request(
+      APIEndpoint(
+        path: "/comments/translate",
+        method: .post,
+        body: try APIEndpoint.jsonBody(LiveCommentTranslationRequest(text: text, language: language)),
+        requiresAuth: true,
+        retriesTransientFailures: false
+      ),
+      as: LiveCommentTranslation.self
+    ).text
+  }
+
   private func page(
     path: String,
     queryItems: [URLQueryItem]
@@ -97,4 +115,13 @@ final class LiveCommentsService: LiveCommentsServiceProtocol {
       as: LiveCommentsPage.self
     )
   }
+}
+
+private struct LiveCommentTranslationRequest: Encodable {
+  let text: String
+  let language: String
+}
+
+private struct LiveCommentTranslation: Decodable {
+  let text: String
 }

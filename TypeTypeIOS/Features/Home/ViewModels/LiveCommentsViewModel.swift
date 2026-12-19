@@ -15,6 +15,8 @@ final class LiveCommentsViewModel: ObservableObject {
   @Published private(set) var comments: [LiveCommentItem] = []
   @Published private(set) var isLoadingMore = false
 
+  let translations = LiveCommentTranslations()
+
   private let videoURL: String
   private let commentsService: LiveCommentsServiceProtocol
   private let settingsService: LiveSettingsServiceProtocol
@@ -32,6 +34,17 @@ final class LiveCommentsViewModel: ObservableObject {
 
   var canLoadMore: Bool {
     nextPage?.isEmpty == false
+  }
+
+  // The instance translates through YouTube, which only knows its own comments.
+  var translatesOnInstance: Bool {
+    VideoService.hosting(videoURL)?.id == 0
+  }
+
+  func translateOnInstance() async {
+    await translations.drain { [commentsService] in
+      try await commentsService.translate($0, to: LiveCommentTranslations.deviceLanguage)
+    }
   }
 
   func prepare() async {

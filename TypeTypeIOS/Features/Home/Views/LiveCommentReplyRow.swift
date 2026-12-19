@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveCommentReplyRow: View {
   let comment: LiveCommentItem
   let voice: LiveCommentVoicePlayer
+  let translations: LiveCommentTranslations
   let animatesGIFs: Bool
   let onChannel: (String) -> Void
   let onSeekTimestamp: (Double) -> Void
@@ -31,15 +32,13 @@ struct LiveCommentReplyRow: View {
               .foregroundStyle(.secondary)
           }
         }
-        InteractiveText(
-          text: comment.displayText,
+        LiveCommentText(
+          comment: comment,
           font: .subheadline,
-          lineLimit: nil,
+          translations: translations,
           onSeekTimestamp: onSeekTimestamp,
           onOpenURL: onOpenURL
         )
-          .foregroundStyle(.primary)
-          .textSelection(.enabled)
         LiveCommentAttachments(comment: comment, voice: voice, animatesGIFs: animatesGIFs)
       }
     }

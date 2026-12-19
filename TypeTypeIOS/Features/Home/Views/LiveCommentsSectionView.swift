@@ -52,6 +52,7 @@ struct LiveCommentsSectionView: View, Equatable {
 
       content
     }
+    .modifier(LiveCommentTranslationModifier(translations: viewModel.translations))
     .task { await viewModel.prepare() }
     .onDisappear { voice.stop() }
     .accessibilityIdentifier("live.comments.section")
