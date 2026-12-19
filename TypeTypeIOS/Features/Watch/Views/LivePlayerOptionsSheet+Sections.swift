@@ -41,17 +41,7 @@ extension LivePlayerOptionsSheet {
           LivePlayerOptionLabel("Video quality", icon: "sparkles.tv")
           Spacer(minLength: 8)
           Menu {
-            Picker("Video quality", selection: Binding(
-              get: { controller.isAutomaticQuality ? nil : controller.selectedVideoResolution },
-              set: controller.selectVideoResolution
-            )) {
-              Text("Automatic").tag(Int?.none)
-              ForEach(LivePlaybackVideoCatalog.resolutionOptions(from: controller.availableVideoSources).reversed()) { source in
-                Text(LivePlaybackVideoCatalog.detailLabel(for: source))
-                  .tag(Optional(source.effectiveHeight))
-              }
-            }
-            .pickerStyle(.inline)
+            LivePlayerQualityPicker(controller: controller)
           } label: {
             HStack(spacing: 4) {
               Text(verbatim: controller.videoQualityLabel)

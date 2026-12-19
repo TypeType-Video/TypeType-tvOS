@@ -122,6 +122,9 @@ struct LiveVideoMetadataContentView: View {
       .padding(.horizontal, playerInset)
       .padding(.trailing, twitchChatInset)
     }
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) { LivePlayerQualityMenu(controller: playerController) }
+    }
     .toolbar(showsFullscreenLayout ? .hidden : .automatic, for: .navigationBar)
     .statusBarHidden(showsFullscreenLayout)
     .persistentSystemOverlays(showsFullscreenLayout ? .hidden : .automatic)
