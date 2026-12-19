@@ -23,7 +23,7 @@ final class LiveDeArrowBatchTests: XCTestCase {
   func testTheHomeLoaderBrandsEveryRowAndTheFeaturedVideos() async throws {
     let trending = [video("a", title: "one"), video("b", title: "two")]
     let loader = LiveShelfHomeLoader(sources: .init(
-      recommendations: { [] }, history: { [] }, subscriptionFeed: { [] }, trending: { $0 == 0 ? trending : [] },
+      recommendations: { .items([]) }, history: { [] }, subscriptionFeed: { [] }, trending: { $0 == 0 ? trending : [] },
       watchLater: { [] }, favorites: { [] },
       brand: { videos in videos.map { $0.branded(LiveVideoBranding(title: $0.title.uppercased(), thumbnailURL: $0.thumbnail)) } }
     ))

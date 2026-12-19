@@ -12,19 +12,20 @@ final class LiveVideoLibraryActionsViewModelTests: XCTestCase {
     let viewModel = LiveVideoLibraryActionsViewModel(
       video: video,
       library: library,
+      reactions: LiveVideoReactions(library: library, dislikes: nil),
       playlistService: playlists
     )
 
     await viewModel.prepare()
-    XCTAssertTrue(viewModel.isFavorite)
+    XCTAssertEqual(viewModel.reaction, .like)
     XCTAssertFalse(viewModel.isInWatchLater)
     XCTAssertEqual(viewModel.playlists.count, 1)
 
-    await viewModel.toggleFavorite()
+    await viewModel.toggle(.like)
     await viewModel.toggleWatchLater()
     await viewModel.toggle(viewModel.playlists[0])
 
-    XCTAssertFalse(viewModel.isFavorite)
+    XCTAssertNil(viewModel.reaction)
     XCTAssertTrue(viewModel.isInWatchLater)
     XCTAssertTrue(viewModel.contains(viewModel.playlists[0]))
   }
@@ -36,6 +37,7 @@ final class LiveVideoLibraryActionsViewModelTests: XCTestCase {
     let viewModel = LiveVideoLibraryActionsViewModel(
       video: video,
       library: library,
+      reactions: LiveVideoReactions(library: library, dislikes: nil),
       playlistService: playlists
     )
 

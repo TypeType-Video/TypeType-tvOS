@@ -20,6 +20,7 @@ final class AppDependencies {
   let historyService: LiveHistoryServiceProtocol
   let hiddenPlaceService: LiveHiddenPlaceServiceProtocol?
   let libraryService: LiveLibraryServiceProtocol
+  let dislikesService: LiveDislikesServiceProtocol?
   let libraryLayoutService: LiveLibraryLayoutServiceProtocol?
   let playlistsService: LivePlaylistsServiceProtocol
   let profileService: LiveProfileServiceProtocol
@@ -93,6 +94,7 @@ final class AppDependencies {
   @MainActor lazy var accountPlugins = LiveAccountPluginsModel(service: accountPluginsService)
   @MainActor lazy var reactions = LiveReactionPicker()
   @MainActor lazy var hiddenVideos = LiveHiddenVideos()
+  @MainActor lazy var videoReactions = LiveVideoReactions(library: libraryService, dislikes: dislikesService)
   @MainActor lazy var videoHider = LiveVideoHider(service: hiddenPlaceService, hidden: hiddenVideos)
   @MainActor
   lazy var playbackPrewarmer: LivePlaybackPrewarmer? = playbackService.map {
@@ -156,6 +158,7 @@ final class AppDependencies {
     historyService: LiveHistoryServiceProtocol,
     hiddenPlaceService: LiveHiddenPlaceServiceProtocol? = nil,
     libraryService: LiveLibraryServiceProtocol,
+    dislikesService: LiveDislikesServiceProtocol? = nil,
     libraryLayoutService: LiveLibraryLayoutServiceProtocol? = nil,
     playlistsService: LivePlaylistsServiceProtocol,
     profileService: LiveProfileServiceProtocol,
@@ -218,6 +221,7 @@ final class AppDependencies {
     self.historyService = historyService
     self.hiddenPlaceService = hiddenPlaceService
     self.libraryService = libraryService
+    self.dislikesService = dislikesService
     self.libraryLayoutService = libraryLayoutService
     self.playlistsService = playlistsService
     self.profileService = profileService

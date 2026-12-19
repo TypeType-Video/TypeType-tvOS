@@ -4,7 +4,8 @@ import Foundation
 final class LiveVideoLibraryActionsViewModel: ObservableObject {
   @Published private(set) var isLoading = true
   @Published private(set) var isBusy = false
-  @Published private(set) var isFavorite = false
+  @Published private(set) var reaction: LiveVideoReaction?
+  @Published private(set) var offersDislike = false
   @Published private(set) var isInWatchLater = false
   @Published private(set) var playlists: [LivePlaylist] = []
   @Published private(set) var message: String?
@@ -12,30 +13,34 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
 
   let video: LiveVideoItem
   private let library: LiveLibraryServiceProtocol
+  private let reactions: LiveVideoReactions
   private let playlistService: LivePlaylistsServiceProtocol
 
   init(
     video: LiveVideoItem,
     library: LiveLibraryServiceProtocol,
+    reactions: LiveVideoReactions,
     playlistService: LivePlaylistsServiceProtocol
   ) {
     self.video = video
     self.library = library
+    self.reactions = reactions
     self.playlistService = playlistService
+    reactions.$reactions.map { $0[video.url] }.removeDuplicates().assign(to: &$reaction)
+    reactions.$offersDislike.removeDuplicates().assign(to: &$offersDislike)
   }
 
   func prepare() async {
     guard isLoading else { return }
     do {
-      async let favoriteRequest = library.isFavorite(videoURL: video.url)
+      async let reactionRequest: Void = reactions.load(video.url)
       async let watchLaterRequest = library.watchLater()
       async let playlistRequest = playlistService.playlists()
-      let (favorite, watchLater, summaries) = try await (
-        favoriteRequest,
+      let (_, watchLater, summaries) = try await (
+        reactionRequest,
         watchLaterRequest,
         playlistRequest
       )
-      isFavorite = favorite
       isInWatchLater = watchLater.contains { $0.url == video.url }
       var details: [LivePlaylist] = []
       for summary in summaries {
@@ -52,17 +57,11 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
     isLoading = false
   }
 
-  func toggleFavorite() async {
-    await perform {
-      if isFavorite {
-        try await library.removeFavorite(videoURL: video.url)
-        isFavorite = false
-        message = "Removed from Favorites"
-      } else {
-        _ = try await library.addFavorite(videoURL: video.url)
-        isFavorite = true
-        message = "Saved to Favorites"
-      }
+  func toggle(_ reaction: LiveVideoReaction) async {
+    do {
+      try await reactions.toggle(reaction, for: video.url)
+    } catch {
+      errorMessage = text(for: error)
     }
   }
 

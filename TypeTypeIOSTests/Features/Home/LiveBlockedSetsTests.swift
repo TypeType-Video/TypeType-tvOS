@@ -24,7 +24,7 @@ final class LiveBlockedSetsTests: XCTestCase {
   func testTheHomeLeavesBlockedVideosOutOfEveryRow() async throws {
     let trending = [video("a"), video("b"), video("c")]
     let loader = LiveShelfHomeLoader(sources: .init(
-      recommendations: { [] }, history: { [] }, subscriptionFeed: { [] }, trending: { $0 == 0 ? trending : [] },
+      recommendations: { .items([]) }, history: { [] }, subscriptionFeed: { [] }, trending: { $0 == 0 ? trending : [] },
       watchLater: { [self.video("b"), self.video("d")] }, favorites: { [] },
       blocked: { LiveBlockedSets(videos: ["https://www.youtube.com/watch?v=b"]) }
     ))

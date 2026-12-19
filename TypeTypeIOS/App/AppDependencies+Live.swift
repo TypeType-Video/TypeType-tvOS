@@ -125,6 +125,7 @@ extension AppDependencies {
       historyService: LiveHistoryService(apiClient: client),
       hiddenPlaceService: LiveHiddenPlaceService(apiClient: client),
       libraryService: LiveLibraryService(apiClient: client),
+      dislikesService: LiveDislikesService(apiClient: client),
       libraryLayoutService: LiveLibraryLayoutService(apiClient: client),
       playlistsService: LivePlaylistsService(apiClient: client),
       profileService: LiveProfileService(apiClient: client),
