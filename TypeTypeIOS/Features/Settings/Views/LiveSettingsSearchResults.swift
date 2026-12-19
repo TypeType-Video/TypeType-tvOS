@@ -31,7 +31,7 @@ struct LiveSettingsSearchResults: View {
     case .playback:
       LiveSettingsPlaybackPage(viewModel: viewModel, preferences: preferences)
     case .gestures:
-      LiveSettingsGesturesPage(preferences: preferences)
+      LiveSettingsGesturesPage(preferences: preferences, viewModel: viewModel)
     case .language:
       LiveSettingsLanguagePage(viewModel: viewModel)
     case .sponsorBlock:
