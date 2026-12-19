@@ -12,6 +12,8 @@ final class LiveHomeViewModel: ObservableObject {
   @Published private(set) var showsRecommendations = true
   @Published private(set) var showsContinueWatching = true
   @Published private(set) var offersNotInterested = false
+  @Published var isPreparing = false
+  @Published private(set) var showsTrending = false
 
   @Published private(set) var services: [VideoService]
 
@@ -21,9 +23,12 @@ final class LiveHomeViewModel: ObservableObject {
   private let settingsService: LiveSettingsServiceProtocol
   private let serviceSelection: LiveServiceSelection
   private let hiddenVideos: LiveHiddenVideos?
+  private let trending: ((Int) async throws -> [LiveVideoItem])?
+  let preparingRetry: Duration
   private let pageSize = 12
   private var nextCursor: String?
-  private var requestID = UUID()
+  private(set) var requestID = UUID()
+  var preparingTask: Task<Void, Never>?
   private var loadTask: Task<HomeRecommendationsPage, Error>?
   private var paginationTask: Task<HomeRecommendationsPage, Error>?
   private var cancellables = Set<AnyCancellable>()
@@ -34,8 +39,12 @@ final class LiveHomeViewModel: ObservableObject {
     settingsService: LiveSettingsServiceProtocol,
     serviceSelection: LiveServiceSelection,
     imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
-    hiddenVideos: LiveHiddenVideos? = nil
+    hiddenVideos: LiveHiddenVideos? = nil,
+    trending: ((Int) async throws -> [LiveVideoItem])? = nil,
+    preparingRetry: Duration = .seconds(10)
   ) {
+    self.trending = trending
+    self.preparingRetry = preparingRetry
     self.hiddenVideos = hiddenVideos
     self.imagePipeline = imagePipeline
     self.service = service
@@ -61,6 +70,8 @@ final class LiveHomeViewModel: ObservableObject {
     nextCursor = nil
     loadTask?.cancel()
     paginationTask?.cancel()
+    preparingTask?.cancel()
+    isPreparing = false
     if serviceSelection.selectedPluginIsPending {
       await serviceSelection.refreshPlugins()
       guard requestID == currentRequest else { return }
@@ -104,17 +115,39 @@ final class LiveHomeViewModel: ObservableObject {
     }
 
     switch recommendationsResult {
+    case let .success(page) where page.isPreparing:
+      waitForPreparedPage(standIn: page)
+    case let .success(page) where page.items.isEmpty && page.nextCursor == nil && showsRecommendations:
+      await showTrending(instead: nil, request: currentRequest)
     case let .success(page):
       applyInitial(page)
     case let .failure(error):
-      videos = []
-      offersNotInterested = false
-      canLoadMore = false
-      nextCursor = nil
-      state = continueWatching.isEmpty
-        ? .failed(Self.message(for: error))
-        : .loaded
+      await showTrending(instead: error, request: currentRequest)
     }
+  }
+
+  func recommendationsPage() async throws -> HomeRecommendationsPage {
+    try await Self.recommendationsTask(
+      service: service, serviceID: selectedServiceID, limit: pageSize, hidden: false
+    ).value
+  }
+
+  func showTrending(instead error: Error?, request: UUID) async {
+    let load = trending
+    let serviceID = selectedServiceID
+    let items = (try? await Self.withTimeout(seconds: 15) { try await load?(serviceID) ?? [] }) ?? []
+    guard requestID == request, !Task.isCancelled else { return }
+    applyInitial(HomeRecommendationsPage(items: items, nextCursor: nil, hasMore: false))
+    showsTrending = !videos.isEmpty
+    if let error, state == .empty { state = .failed(Self.message(for: error)) }
+  }
+
+  func showPreparation() {
+    videos = []
+    showsTrending = false
+    offersNotInterested = false
+    isPreparing = true
+    state = .loaded
   }
 
   // The feed reloads while the choice saves; a refused save brings the previous feed back.
@@ -186,8 +219,10 @@ final class LiveHomeViewModel: ObservableObject {
     }
   }
 
-  private func applyInitial(_ page: HomeRecommendationsPage) {
+  func applyInitial(_ page: HomeRecommendationsPage) {
     videos = []
+    isPreparing = false
+    showsTrending = false
     offersNotInterested = page.comesFromRecommender
     append(page)
   }

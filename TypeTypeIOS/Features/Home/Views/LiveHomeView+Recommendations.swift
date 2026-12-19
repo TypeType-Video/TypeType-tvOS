@@ -3,8 +3,12 @@ import SwiftUI
 extension LiveHomeView {
   var recommendationsSection: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text("Recommended")
+      Text(viewModel.showsTrending ? "Trending" : "Recommended")
         .font(.headline)
+
+      if viewModel.isPreparing {
+        preparation
+      }
 
       LazyVGrid(
         columns: [
@@ -52,6 +56,19 @@ extension LiveHomeView {
       }
       .animation(.smooth(duration: 0.25), value: refusals.states)
     }
+  }
+
+  private var preparation: some View {
+    HStack(spacing: 12) {
+      ProgressView()
+      Text("Your home page is being prepared. It will show up by itself.")
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.vertical, 12)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("live.home.preparing")
   }
 
   private func recommendationCard(
