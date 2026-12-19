@@ -54,7 +54,7 @@ struct LiveVideoEngagementView: View {
 
   private var statsRow: some View {
     HStack(spacing: 8) {
-      if video.viewCount >= 0 {
+      if video.viewCount > 0 {
         metric(count: video.viewCount, symbol: "eye.fill")
           .liveGlassChip()
       }

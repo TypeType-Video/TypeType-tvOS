@@ -54,7 +54,7 @@ struct TVSearchResultList: View {
   }
 
   private func meta(_ video: LiveVideoItem) -> String {
-    [video.viewCount > 0 ? LiveVideoMetadataFormatter.views(video.viewCount) : "", LiveVideoMetadataFormatter.publication(video)]
+    [LiveVideoMetadataFormatter.audience(video), LiveVideoMetadataFormatter.publication(video)]
       .filter { !$0.isEmpty }
       .joined(separator: " · ")
   }

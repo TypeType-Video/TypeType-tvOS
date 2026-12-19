@@ -29,7 +29,7 @@ struct LivePlaybackQueueSheet: View {
             )
           }
         } header: {
-          header
+          header.liveThemedListHeader()
         }
       }
         .liveThemedList()
@@ -81,37 +81,25 @@ struct LivePlaybackQueueSheet: View {
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .topBarLeading) {
-      Button(action: coordinator.shuffleUpcoming) {
-        Image(systemName: "shuffle")
-      }
-      .disabled(
-        coordinator.queue.videos.count
-          - coordinator.queue.currentIndex <= 2
-      )
-      .accessibilityLabel("Shuffle upcoming")
-
-      Button(action: coordinator.cycleRepeatMode) {
-        Image(systemName: coordinator.queue.repeatMode.symbol)
-          .symbolVariant(
-            coordinator.queue.repeatMode == .off ? .none : .fill
-          )
-      }
-      .accessibilityLabel(coordinator.queue.repeatMode.title)
-    }
-    ToolbarItemGroup(placement: .topBarTrailing) {
+    ToolbarItem(placement: .topBarLeading) {
       Menu {
+        Button("Shuffle upcoming", systemImage: "shuffle", action: coordinator.shuffleUpcoming)
+          .disabled(coordinator.queue.videos.count - coordinator.queue.currentIndex <= 2)
         Button(
-          "Clear queue",
-          systemImage: "trash",
-          role: .destructive
-        ) {
+          LocalizedStringKey(coordinator.queue.repeatMode.title),
+          systemImage: coordinator.queue.repeatMode.symbol,
+          action: coordinator.cycleRepeatMode
+        )
+        Button("Clear queue", systemImage: "trash", role: .destructive) {
           coordinator.clearQueueKeepingPlayback()
           dismiss()
         }
       } label: {
         Image(systemName: "ellipsis.circle")
       }
+      .accessibilityLabel("Queue options")
+    }
+    ToolbarItem(placement: .topBarTrailing) {
       Button("Done") { dismiss() }
     }
   }

@@ -130,7 +130,7 @@ extension LiveVideoCard {
 
   var detailText: String {
     [
-      LiveVideoMetadataFormatter.views(video.viewCount),
+      LiveVideoMetadataFormatter.audience(video),
       LiveVideoMetadataFormatter.publication(video),
     ]
     .filter { !$0.isEmpty }

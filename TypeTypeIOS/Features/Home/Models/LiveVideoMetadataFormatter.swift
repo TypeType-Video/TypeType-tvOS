@@ -22,12 +22,17 @@ enum LiveVideoMetadataFormatter {
   }
 
   static func views(_ count: Int64) -> String {
-    // The server sends -1 when the service does not report a view count.
-    guard count >= 0 else { return "" }
+    // The server sends -1 or 0 when the service does not report a view count.
+    guard count > 0 else { return "" }
     let value = count.formatted(
       .number.notation(.compactName)
     )
     return String(localized: "\(value) views")
+  }
+
+  static func audience(_ video: LiveVideoItem) -> String {
+    guard video.isLive, video.viewCount > 0 else { return views(video.viewCount) }
+    return String(localized: "\(compactCount(video.viewCount)) watching")
   }
 
   static func subscribers(_ count: Int64) -> String {

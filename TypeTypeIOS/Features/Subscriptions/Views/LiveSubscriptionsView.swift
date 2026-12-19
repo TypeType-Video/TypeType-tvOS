@@ -36,25 +36,15 @@ struct LiveSubscriptionsView: View {
           .frame(maxWidth: .infinity)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
-          .background(.bar)
+          .background(LiveThemeBackground())
           .accessibilityIdentifier("live.subscriptions.section")
         }
         .toolbar {
           ToolbarItem(placement: .topBarTrailing) {
-            LiveSubscriptionFilterMenu(viewModel: viewModel)
+            LiveSubscriptionFilterMenu(viewModel: viewModel) { isShowingGroups = true }
           }
         ToolbarItem(placement: .topBarTrailing) {
           watchedToggle
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button {
-            isShowingGroups = true
-          } label: {
-            Image(systemName: "square.stack.3d.up.fill")
-          }
-          .disabled(!viewModel.isUsable)
-          .accessibilityLabel("Manage subscription groups")
-          .accessibilityIdentifier("live.subscriptions.groups")
         }
       }
         .onChange(of: selectedVideo) { _, video in

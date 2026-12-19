@@ -4,7 +4,14 @@ import XCTest
 final class LiveVideoMetadataFormatterTests: XCTestCase {
   func testUnknownViewCountShowsNothing() {
     XCTAssertEqual(LiveVideoMetadataFormatter.views(-1), "")
-    XCTAssertEqual(LiveVideoMetadataFormatter.views(0), "0 views")
+    XCTAssertEqual(LiveVideoMetadataFormatter.views(0), "")
+  }
+
+  func testALiveCountsItsAudience() throws {
+    let live = try LiveVideoItem.fixture(uploaded: 0, uploadDate: "", viewCount: 150, isLive: true)
+    let video = try LiveVideoItem.fixture(uploaded: 0, uploadDate: "", viewCount: 150)
+    XCTAssertEqual(LiveVideoMetadataFormatter.audience(live), "150 watching")
+    XCTAssertEqual(LiveVideoMetadataFormatter.audience(video), "150 views")
   }
 
   func testPublicationDerivesFromEpochNotUpstreamText() throws {
@@ -38,7 +45,9 @@ extension LiveVideoMetadataFormatterTests {
 }
 
 private extension LiveVideoItem {
-  static func fixture(uploaded: Int64, uploadDate: String, publishedAt: Int64? = nil) throws -> LiveVideoItem {
+  static func fixture(
+    uploaded: Int64, uploadDate: String, publishedAt: Int64? = nil, viewCount: Int64 = 0, isLive: Bool = false
+  ) throws -> LiveVideoItem {
     LiveVideoItem(
       id: "fixture",
       title: "Fixture",
@@ -48,14 +57,14 @@ private extension LiveVideoItem {
       uploaderURL: "",
       uploaderAvatarURL: "",
       duration: 10,
-      viewCount: 0,
+      viewCount: viewCount,
       uploadDate: uploadDate,
       uploaded: uploaded,
       streamType: "VIDEO_STREAM",
       isShortFormContent: false,
       uploaderVerified: false,
       publishedAt: publishedAt,
-      isLive: false,
+      isLive: isLive,
       isPostLive: false,
       isLiveContent: false,
       requiresMembership: false

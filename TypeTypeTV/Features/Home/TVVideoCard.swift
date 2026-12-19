@@ -54,12 +54,7 @@ struct TVVideoCard: View {
   }
 
   private var meta: String {
-    var count = ""
-    if video.viewCount > 0 {
-      count = video.isLive
-        ? String(localized: "\(video.viewCount.formatted(.number.notation(.compactName))) watching")
-        : LiveVideoMetadataFormatter.views(video.viewCount)
-    }
+    let count = LiveVideoMetadataFormatter.audience(video)
     let age = video.isLive ? "" : LiveVideoMetadataFormatter.publication(video)
     return [video.uploaderName, count, age].filter { !$0.isEmpty }.joined(separator: " · ")
   }

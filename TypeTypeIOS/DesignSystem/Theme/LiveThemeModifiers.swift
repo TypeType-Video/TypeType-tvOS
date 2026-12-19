@@ -64,6 +64,15 @@ extension View {
   func liveThemedList() -> some View {
     modifier(LiveThemedListModifier())
   }
+
+  // Plain lists paint a system fill behind their headers: the page colour goes edge to edge to cover it.
+  func liveThemedListHeader() -> some View {
+    padding(.horizontal, 20)
+      .padding(.vertical, 6)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(ThemeRowFill())
+      .listRowInsets(EdgeInsets())
+  }
 }
 
 private struct LiveThemedListModifier: ViewModifier {

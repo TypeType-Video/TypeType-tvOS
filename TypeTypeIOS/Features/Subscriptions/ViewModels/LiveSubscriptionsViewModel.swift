@@ -43,7 +43,7 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   let service: LiveSubscriptionsServiceProtocol
   let settingsService: LiveSettingsServiceProtocol?
   let watchProgress: LiveWatchProgressStore?
-  private var nextPage: String?
+  private(set) var nextPage: String?
   private(set) var requestID = UUID()
   private(set) var openedAt = Date.now
   var checkedAt = Date.now

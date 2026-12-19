@@ -94,7 +94,7 @@ extension LivePlaylistDetailView {
                 )
               }
             }
-          } header: { Text("\(playlist.videoCount) videos").liveSectionHeader() }
+          } header: { Text("\(playlist.videoCount) videos").liveSectionHeader().liveThemedListHeader() }
           .liveRowBackground()
         }
           .liveThemedList()
