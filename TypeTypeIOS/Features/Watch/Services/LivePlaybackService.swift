@@ -133,6 +133,7 @@ final class LivePlaybackService: LivePlaybackServiceProtocol {
         )
       }
     }
+    if path == Self.pluginStreamPath { return try await pluginStream(for: videoURL) }
     return try await requestStream(path: path, videoURL: videoURL)
   }
 

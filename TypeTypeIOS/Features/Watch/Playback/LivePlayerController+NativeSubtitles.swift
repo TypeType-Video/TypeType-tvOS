@@ -2,11 +2,11 @@ import Foundation
 
 extension LivePlayerController {
   func reloadNativeSubtitles() {
-    guard let playback = nativePlayback, let service, subtitlesEnabled,
+    guard drawnSubtitleTime != nil, let preparation = nativePlayback?.preparation ?? preparation, let service, subtitlesEnabled,
       let subtitle = Self.nativeSubtitle(
         for: selectedSubtitleLanguage,
         available: availableSubtitles,
-        prepared: playback.preparation.subtitles
+        prepared: preparation.subtitles
       )
     else {
       nativeSubtitles.clear()

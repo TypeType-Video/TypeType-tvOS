@@ -63,8 +63,10 @@ struct LivePlayerView: View {
         swipeAdjustmentOverlay
         statusOverlay
         LiveDanmakuJumpPrompt(controller: controller)
-        if controller.drawsOwnControls {
+        if controller.drawnSubtitleTime != nil {
           LiveNativeSubtitleOverlay(controller: controller, subtitles: controller.nativeSubtitles)
+        }
+        if controller.drawsOwnControls {
           LiveNativePlayerControls(
             controller: controller,
             controls: nativeControls,

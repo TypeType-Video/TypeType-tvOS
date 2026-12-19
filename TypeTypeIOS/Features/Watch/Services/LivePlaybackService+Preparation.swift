@@ -18,6 +18,7 @@ extension LivePlaybackService {
         preferences: preferences
       )
     }
+    if let plugin = preparePlugin(stream: stream, preferences: preferences) { return plugin }
     return try prepareProviderPlayback(
       stream: stream,
       preferences: preferences

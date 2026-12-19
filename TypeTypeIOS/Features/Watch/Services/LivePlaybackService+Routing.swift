@@ -16,7 +16,7 @@ extension LivePlaybackService {
       || host == "b23.tv" {
       return "/streams/bilibili"
     }
-    return "/streams"
+    return Self.pluginStreamPath
   }
 
   func isYouTubeURL(_ rawURL: String) -> Bool {

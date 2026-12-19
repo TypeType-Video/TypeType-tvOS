@@ -28,6 +28,9 @@ extension LivePlaybackService {
   }
 
   func subtitleData(for source: LivePlaybackSubtitle) async throws -> Data {
+    if source.url.hasPrefix("/"), let pluginURL = pluginMediaURL(source.url) {
+      return try await resourceData(for: authenticatedAssetURL(for: pluginURL))
+    }
     guard let sourceURL = URL(string: source.url) else {
       throw LivePlaybackFailure.invalidServerResource
     }

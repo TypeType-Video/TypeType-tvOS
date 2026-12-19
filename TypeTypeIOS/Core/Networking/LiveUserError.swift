@@ -19,6 +19,7 @@ enum LiveUserError: Equatable {
   case conflict
   case rateLimited
   case serverUnavailable
+  case unsupportedLink
   case other
 
   init(_ error: Error, online: Bool = true) {
@@ -52,6 +53,7 @@ enum LiveUserError: Equatable {
     case "twitch_token_rejected": .twitchRelink
     case "twitch_not_linked": .twitchNotLinked
     case "twitch_disabled": .twitchDisabled
+    case "provider_mismatch": .unsupportedLink
     case "authentication_required", "invalid_token", "unauthorized": .signInAgain
     default: classify(status: status)
     }
@@ -100,6 +102,7 @@ enum LiveUserError: Equatable {
     case .conflict: String(localized: "This changed elsewhere. Refresh and try again.")
     case .rateLimited: String(localized: "Too many requests. Try again in a moment.")
     case .serverUnavailable: String(localized: "The instance cannot complete this request right now.")
+    case .unsupportedLink: String(localized: "No service on this instance can open this link.")
     case .other: nil
     }
   }

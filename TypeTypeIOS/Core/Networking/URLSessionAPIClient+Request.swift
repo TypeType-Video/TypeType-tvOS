@@ -62,6 +62,11 @@ extension URLSessionAPIClient {
     return request
   }
 
+  func serverError(_ status: Int, _ data: Data) -> NetworkError {
+    if let failure = LivePluginFailure(status: status, data: data) { return .plugin(failure) }
+    return .statusCode(status, errorMessage(from: data), code: errorCode(from: data))
+  }
+
   func errorCode(from data: Data) -> String? {
     let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     // A refused Twitch chat message names why in `reason`, next to `"error": "chat_rejected"`.

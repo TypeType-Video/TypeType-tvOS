@@ -7,9 +7,9 @@ struct LiveNativeSubtitleOverlay: View {
 
   var body: some View {
     Group {
-      if let playback = controller.nativePlayback, !subtitles.cues.isEmpty {
+      if controller.drawnSubtitleTime != nil, !subtitles.cues.isEmpty {
         TimelineView(.animation(minimumInterval: 0.2, paused: controller.state != .playing)) { _ in
-          if let cue = LiveWebVTT.cue(at: playback.player.currentTime, in: subtitles.cues) {
+          if let cue = LiveWebVTT.cue(at: controller.drawnSubtitleTime ?? 0, in: subtitles.cues) {
             Text(cue.text)
               .font(.subheadline.weight(.medium))
               .multilineTextAlignment(.center)

@@ -274,6 +274,8 @@ extension LivePlayerController {
     observe(item, autoplay: autoplay)
     guard !isTornDown else { return }
     player.replaceCurrentItem(with: item)
+    followPluginPlaylist(asset, item: item)
+    reloadNativeSubtitles()
     player.defaultRate = avPlayerRate
   // Do not reconfigure the audio session here: on the main thread it trips the unresponsiveness warnings.
   }
