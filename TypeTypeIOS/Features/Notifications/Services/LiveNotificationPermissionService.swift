@@ -8,6 +8,8 @@ enum LiveNotificationPermissionStatus: Equatable {
   case granted
   case provisional
   case ephemeral
+
+  var allowsAlerts: Bool { self == .granted || self == .provisional || self == .ephemeral }
 }
 
 protocol LiveNotificationPermissionManaging {

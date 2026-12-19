@@ -73,9 +73,10 @@ struct LiveNotificationsPage: Decodable, Equatable {
   let items: [LiveNotification]
   let unreadCount: Int
   let nextPage: Int?
+  let available: Bool
 
   private enum CodingKeys: String, CodingKey {
-    case items, unreadCount
+    case items, unreadCount, available
     case nextPage = "nextpage"
   }
 
@@ -83,6 +84,7 @@ struct LiveNotificationsPage: Decodable, Equatable {
     let values = try decoder.container(keyedBy: CodingKeys.self)
     items = try values.decode([LiveNotification].self, forKey: .items)
     unreadCount = try values.decode(Int.self, forKey: .unreadCount)
+    available = try values.decodeIfPresent(Bool.self, forKey: .available) ?? true
     if let page = try? values.decodeIfPresent(Int.self, forKey: .nextPage) {
       nextPage = page
     } else {
