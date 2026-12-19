@@ -5,7 +5,7 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
   func testFeaturesRecommendationsAndBuildsTheRows() async throws {
     let recommended = (1...6).map { Self.video("r\($0)", described: $0 != 2) }
     let loader = LiveShelfHomeLoader(sources: .init(
-      recommendations: { recommended },
+      recommendations: { .items(recommended) },
       history: { [LiveHistoryItem(id: "h", url: "https://example.test/h", title: "Half", duration: 600, progress: 300, watchedAt: 5)] },
       subscriptionFeed: { [Self.video("s1"), Self.video("short", short: true)] },
       trending: { $0 == 0 ? [Self.video("t1")] : $0 == 5 ? [Self.video("b1")] : [] },
@@ -22,7 +22,7 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
 
   func testAddsUnreadNotificationsAndShortsAndHonoursTheHiddenRows() async throws {
     var sources = LiveShelfHomeLoader.Sources(
-      recommendations: { [Self.video("r1"), Self.video("r2")] },
+      recommendations: { .items([Self.video("r1"), Self.video("r2")]) },
       history: { [LiveHistoryItem(id: "h", url: "https://example.test/h", title: "Half", duration: 600, progress: 300, watchedAt: 5)] },
       subscriptionFeed: { [] },
       trending: { $0 == 0 ? [Self.video("t1")] : [] },
@@ -47,7 +47,7 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
 
   func testFallsBackToTrendingWithoutRecommendations() async throws {
     let loader = LiveShelfHomeLoader(sources: .init(
-      recommendations: { [] },
+      recommendations: { .items([]) },
       history: { throw NetworkError.transport },
       subscriptionFeed: { throw NetworkError.transport },
       trending: { $0 == 0 ? [Self.video("t1"), Self.video("t2")] : [] },
@@ -64,7 +64,7 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
     plugin = VideoService(id: 1000, name: "PeerTube", assetName: nil, systemImage: plugin.systemImage)
     let shownPlugin = plugin
     var sources = LiveShelfHomeLoader.Sources(
-      recommendations: { [Self.video("r1"), Self.video("r2")] },
+      recommendations: { .items([Self.video("r1"), Self.video("r2")]) },
       history: { [] },
       subscriptionFeed: { [] },
       trending: { [Self.video("t\($0)")] },
@@ -99,6 +99,38 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
     }
   }
 
+  func testVideosPickedWhileThePageIsBuiltNeverShow() async throws {
+    var sources = LiveShelfHomeLoader.Sources(
+      recommendations: { HomeRecommendationsPage(items: [Self.video("any")], nextCursor: nil, hasMore: false, preparing: true) },
+      history: { [] }, subscriptionFeed: { [Self.video("s1")] }, trending: { $0 == 0 ? [Self.video("t1")] : [] },
+      watchLater: { [] }, favorites: { [] }
+    )
+    let home = try await LiveShelfHomeLoader(sources: sources).load()
+    XCTAssertTrue(home.isPreparing)
+    XCTAssertEqual(home.featured.map(\.id), ["s1"])
+    XCTAssertEqual(home.shelves.map(\.id), ["recommended", "subscriptions", "trending"])
+    XCTAssertEqual(home.shelves[0].videos, [])
+    sources.subscriptionFeed = { [] }
+    let alone = try await LiveShelfHomeLoader(sources: sources).load()
+    XCTAssertEqual(alone.featured.map(\.id), ["t1"])
+  }
+
+  @MainActor
+  func testThePreparedPageComesByItself() async {
+    var loads = 0
+    var checks = 0
+    let model = LiveShelfHomeViewModel(
+      recommendationsAreReady: { checks += 1; return checks == 2 }, preparingRetry: .milliseconds(1)
+    ) {
+      loads += 1
+      return LiveShelfHome(featured: [Self.video("a")], shelves: [], isPreparing: loads == 1)
+    }
+    await model.reload()
+    await model.preparingTask?.value
+    XCTAssertEqual(loads, 2)
+    XCTAssertEqual(model.state, .loaded(LiveShelfHome(featured: [Self.video("a")], shelves: [])))
+  }
+
   @MainActor
   func testViewModelShowsFailureThenRetries() async {
     var attempts = 0
@@ -124,5 +156,11 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
       shortDescription: nil, publishedAt: base.publishedAt, isLive: base.isLive, isPostLive: base.isPostLive,
       isLiveContent: base.isLiveContent, requiresMembership: base.requiresMembership
     )
+  }
+}
+
+extension HomeRecommendationsPage {
+  static func items(_ videos: [LiveVideoItem]) -> HomeRecommendationsPage {
+    HomeRecommendationsPage(items: videos, nextCursor: nil, hasMore: false)
   }
 }

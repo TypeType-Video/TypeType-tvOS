@@ -27,6 +27,7 @@ struct TVHomeLoaded: View {
 
   private var visibleShelves: [LiveHomeShelf] {
     home.shelves.compactMap { shelf in
+      if shelf.videos.isEmpty { return shelf }
       let place = LiveHiddenPlace(shelfID: shelf.id)
       let videos = place.map { hold.visible(shelf.videos, in: $0, hidden: hidden) } ?? hidden.visible(shelf.videos)
       return videos.isEmpty ? nil : LiveHomeShelf(id: shelf.id, title: shelf.title, videos: videos, progress: shelf.progress)
@@ -54,8 +55,12 @@ struct TVHomeLoaded: View {
           )
           .padding(.top, 60)
           ForEach(visibleShelves) { shelf in
-            TVShelfRow(shelf: shelf, onOpen: onOpen, onFocusVideo: { focusedCard = $0 })
-              .environment(\.tvFocusTarget, hold.focusTarget(in: LiveHiddenPlace(shelfID: shelf.id)))
+            if shelf.videos.isEmpty {
+              TVPreparingShelf(title: shelf.title)
+            } else {
+              TVShelfRow(shelf: shelf, onOpen: onOpen, onFocusVideo: { focusedCard = $0 })
+                .environment(\.tvFocusTarget, hold.focusTarget(in: LiveHiddenPlace(shelfID: shelf.id)))
+            }
           }
         }
         .padding(.bottom, 112)

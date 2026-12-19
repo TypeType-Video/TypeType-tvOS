@@ -10,4 +10,5 @@ struct LiveHomeShelf: Identifiable, Equatable {
 struct LiveShelfHome: Equatable {
   let featured: [LiveVideoItem]
   let shelves: [LiveHomeShelf]
+  var isPreparing = false
 }
