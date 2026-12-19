@@ -62,7 +62,10 @@ struct TVPlayerContent: View {
         TVLiveChatPanel(model: chat, layout: chatLayout, density: chatDensity, dimmed: chatDimmed, connects: chatMayConnect)
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      if isOpening { TVOpeningPoster(video: controller.video).padding(.trailing, chatInset) }
+      if isOpening {
+        TVOpeningPoster(video: controller.video, showsCard: !session.controlsVisible && controller.providerBlock == nil)
+          .padding(.trailing, chatInset)
+      }
       catcher
       endScreen
       if session.controlsVisible, session.panel == nil {
@@ -94,6 +97,7 @@ struct TVPlayerContent: View {
           comments: comments, threads: threads, voice: voice, panel: panel, queue: related, onOpen: { playback.open($0) }
         )
       }
+      if controller.state == .loading, let notice = controller.providerBlock { TVProviderBlockNotice(notice: notice) }
       if case let .failed(message) = controller.state {
         TVPlayerFailure(message: message, onRetry: controller.retry, onClose: onClose)
       }
