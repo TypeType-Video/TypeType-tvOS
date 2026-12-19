@@ -121,6 +121,7 @@ struct TVShellView: View {
     .animation(.easeOut(duration: 0.26), value: menuRequest?.video.canonicalID)
     .background(TVPalette.ink.ignoresSafeArea())
     .environment(\.liveReactions, coordinator.dependencies.reactions)
+    .environment(\.tvServices, coordinator.dependencies.serviceSelection)
     .modifier(TVClockScreensaver(allowed: playing == nil && menuRequest == nil, showing: $screensaver))
     .environment(\.livePrewarm) { video in
       coordinator.dependencies.playbackPrewarmer?.prewarm(video)
@@ -140,6 +141,7 @@ struct TVShellView: View {
       }
       .modifier(TVServerStatusOverlay(monitor: coordinator.dependencies.serverStatus))
       .environment(\.tvRemote, remote)
+      .environment(\.tvServices, coordinator.dependencies.serviceSelection)
     }
   }
 

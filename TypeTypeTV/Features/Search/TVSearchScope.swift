@@ -24,7 +24,7 @@ struct TVSearchScope: View {
     HStack(spacing: 20) {
       if let current = model.services.first(where: { $0.id == model.selectedServiceID }) {
         Button { Task { await cycleService() } } label: {
-          Label(current.name, systemImage: "arrow.triangle.2.circlepath")
+          TVServiceLabel(service: current, fallback: "arrow.triangle.2.circlepath")
         }
         .buttonStyle(.tvPillEmphasized)
         .accessibilityLabel(Text("Search on \(current.name). Press to change the service."))

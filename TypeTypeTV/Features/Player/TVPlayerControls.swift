@@ -50,7 +50,7 @@ struct TVPlayerControls: View {
   private var titleBlock: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 20) {
-        if let service = VideoService.hosting(controller.video.url) { TVBadge(text: service.name, tone: .service) }
+        TVServiceBadge(url: controller.video.url)
         if let height = controller.currentHeight, height >= 720 { TVBadge(text: height >= 2_160 ? "4K" : "HD", tone: .plain) }
         Text(verbatim: (controller.stream.map(\.uploaderName).flatMap { $0.isEmpty ? nil : $0 } ?? controller.video.uploaderName).uppercased())
           .font(TVType.label)

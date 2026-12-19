@@ -9,6 +9,7 @@ struct TVDetailHeader: View {
   @ObservedObject var model: LiveVideoDetailViewModel
   @ObservedObject var actions: LiveVideoQuickActionsViewModel
   @ObservedObject var engagement: LiveVideoEngagementViewModel
+  @Environment(\.tvServices) private var services
   var focus: FocusState<TVDetailFocus?>.Binding
   let onPlay: () -> Void
   let onPlaylists: () -> Void
@@ -17,14 +18,14 @@ struct TVDetailHeader: View {
   var body: some View {
     let video = model.video
     VStack(alignment: .leading, spacing: 20) {
-      if let label = model.category ?? VideoService.hosting(video.url)?.name {
+      if let label = model.category ?? (services?.service(hosting: video.url) ?? VideoService.hosting(video.url))?.name {
         Text(verbatim: label.uppercased()).font(TVType.label).tracking(3.6).foregroundStyle(TVPalette.accent)
       }
       Text(verbatim: video.title)
         .font(TVType.display).foregroundStyle(TVPalette.textHigh).lineLimit(2)
         .frame(width: 1000, alignment: .leading)
       HStack(spacing: 20) {
-        if let service = VideoService.hosting(video.url) { TVBadge(text: service.name, tone: .service) }
+        TVServiceBadge(url: video.url)
         if video.isLive { TVBadge(text: String(localized: "LIVE"), tone: .service) }
         if let height = model.bestHeight, height >= 720 { TVBadge(text: height >= 2_160 ? "4K" : "HD", tone: .plain) }
         Text(verbatim: meta(video)).font(TVType.meta).foregroundStyle(TVPalette.textMid)

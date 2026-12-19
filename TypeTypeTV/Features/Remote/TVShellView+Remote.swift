@@ -119,7 +119,10 @@ extension TVShellView {
   }
 
   private func openFromRemote(_ url: URL) {
-    switch LiveMediaLinkResolver.destination(for: url) {
+    switch LiveMediaLinkResolver.destination(
+      for: url, serverURL: coordinator.dependencies.serverStore.selectedServer()?.baseURL,
+      plugins: coordinator.dependencies.serviceSelection.services.filter(\.isPlugin)
+    ) {
     case let .video(video): playing = video
     case let .twitch(twitch): playing = LiveTwitchPlayback.item(for: twitch)
     case let .channel(channel): closePlayer(); openChannel(channel)

@@ -9,6 +9,7 @@ struct TVSearchView: View {
   @State private var focusResults = false
   @State private var startedOnService = false
   @EnvironmentObject private var account: TVAccountSettings
+  private let services: LiveServiceSelection
   let onOpen: (LiveVideoItem) -> Void
   let onOpenChannel: (LiveChannelResult) -> Void
   let onOpenPlaylist: (LivePlaylistResult) -> Void
@@ -30,6 +31,7 @@ struct TVSearchView: View {
         settingsService: dependencies.settingsService
       )
     )
+    services = dependencies.serviceSelection
     self.onOpen = onOpen
     self.onOpenChannel = onOpenChannel
     self.onOpenPlaylist = onOpenPlaylist
@@ -60,7 +62,8 @@ struct TVSearchView: View {
   private func startOnDefaultService() async {
     guard !startedOnService, let service = account.settings?.defaultService else { return }
     startedOnService = true
-    if service != model.selectedServiceID, model.services.contains(where: { $0.id == service }) {
+    await services.refreshPlugins()
+    if service != model.selectedServiceID, services.searchServices.contains(where: { $0.id == service }) {
       await model.selectService(service)
     }
   }

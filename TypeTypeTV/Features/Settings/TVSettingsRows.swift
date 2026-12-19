@@ -25,6 +25,10 @@ struct TVSettingsRows: View {
       .map { TVChoice(id: $0.rawValue, label: $0.title) }
   }
 
+  private var searchServices: [VideoService] {
+    [0, 5, 6].map(VideoService.service) + coordinator.dependencies.serviceSelection.searchServices.filter(\.isPlugin)
+  }
+
   var body: some View {
     switch group {
     case .playback: playback
@@ -103,7 +107,7 @@ struct TVSettingsRows: View {
                    summary: "Goes back to the screen instead of leaving the app. The TV button still leaves it.",
                    trailing: .toggle(backReturns)) { backReturns.toggle() }
       choice("magnifyingglass", "Search service", "Where a new search looks first.",
-             [0, 5, 6].map { TVChoice(id: String($0), label: VideoService.service(for: $0).name) }, String(settings.defaultService)) { value in
+             searchServices.map { TVChoice(id: String($0.id), label: $0.name) }, String(settings.defaultService)) { value in
         { $0.defaultService = Int(value) ?? 0 }
       }
       toggle("play.circle", "Continue watching", "The videos you started, at the top of Home.", !settings.hideContinueWatching) {

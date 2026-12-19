@@ -6,9 +6,9 @@ struct TVCaptionOverlay: View {
   let raised: Bool
 
   var body: some View {
-    if let playback = controller.nativePlayback, controller.subtitlesEnabled, !subtitles.cues.isEmpty {
+    if controller.drawnSubtitleTime != nil, controller.subtitlesEnabled, !subtitles.cues.isEmpty {
       TimelineView(.animation(minimumInterval: 0.2, paused: controller.state != .playing)) { _ in
-        if let cue = LiveWebVTT.cue(at: playback.player.currentTime, in: subtitles.cues) {
+        if let time = controller.drawnSubtitleTime, let cue = LiveWebVTT.cue(at: time, in: subtitles.cues) {
           TVCaptionText(text: cue.text, styles: controller.settings.captionStyles)
         }
       }
