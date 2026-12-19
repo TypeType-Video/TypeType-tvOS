@@ -42,7 +42,7 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
   }
 
   func segment(for kind: MP4TrackKind, sequence: Int) async throws -> Data? {
-    try await replacingLostSession { snapshot in
+    try await replacingLostSession(awaiting: kind, sequence: sequence) { snapshot in
       if let end = Self.endSegment(kind, in: snapshot), sequence > end {
         return nil
       }
@@ -55,6 +55,7 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
 
   // Segments keep their numbers from one session to the next, so playback goes on with the one it was missing.
   private func replacingLostSession<T>(
+    awaiting kind: MP4TrackKind? = nil, sequence: Int? = nil,
     _ load: (LiveSABRPlaybackSnapshot) async throws -> T
   ) async throws -> T {
     var renewals = 0
@@ -65,7 +66,9 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
       } catch {
         guard renewals < 2, LiveSABRPlaybackSession.isLost(error) else { throw error }
         renewals += 1
-        try await session.renew(after: snapshot.sessionID)
+        try await session.renew(
+          after: snapshot.sessionID, awaiting: kind.map { $0 == .video ? .video : .audio }, sequence: sequence
+        )
       }
     }
   }

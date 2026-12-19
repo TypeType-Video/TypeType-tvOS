@@ -20,6 +20,7 @@ actor LiveSABRPlaybackSession {
   var maintenanceTask: Task<Void, Never>?
   var maintenanceFailureCount = 0
   var renewalTask: Task<Void, Error>?
+  var awaitedSequences: [LiveSABRTrackKind: Int] = [:]
   var windowLoadTask:
     (
       id: UUID,
