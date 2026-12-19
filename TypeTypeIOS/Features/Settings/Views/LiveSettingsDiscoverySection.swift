@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LiveSettingsDiscoverySection: View {
   @Binding var settings: LiveSettings
+  @EnvironmentObject private var watchProgress: LiveWatchProgressStore
   let services: [VideoService]
 
   var body: some View {
@@ -63,6 +64,48 @@ struct LiveSettingsDiscoverySection: View {
           isOn: Binding(
             get: { settings.hideSubscriptionLiveStreams ?? false },
             set: { settings.hideSubscriptionLiveStreams = $0 }
+          )
+        )
+      }
+      if settings.hideWatchedSubscriptionVideos != nil {
+        LiveSettingToggle(
+          "Hide watched videos in Subscriptions",
+          help: "Videos you finished leave the Subscriptions feed. The eye button on that page does the same.",
+          isOn: Binding(
+            get: { settings.hideWatchedSubscriptionVideos ?? false },
+            set: { settings.hideWatchedSubscriptionVideos = $0 }
+          )
+        )
+      }
+      if settings.watchedThresholdPercent != nil {
+        LiveOptionMenu(
+          "Counts as watched",
+          selection: Binding(
+            get: { LiveWatchedRule.thresholds.contains(settings.watchedThresholdPercent ?? 0) ? settings.watchedThresholdPercent ?? 0 : 0 },
+            set: { settings.watchedThresholdPercent = $0 }
+          ),
+          options: LiveWatchedRule.thresholds.map { ($0, $0 == 0 ? "Last minute" : "\($0) %") },
+          help: "When a video counts as watched on cards and in Subscriptions."
+        )
+        .onChange(of: settings.watchedThresholdPercent) { _, value in watchProgress.thresholdPercent = value ?? 0 }
+      }
+      if settings.hideMembersOnlyContent != nil {
+        LiveSettingToggle(
+          "Hide members-only videos",
+          help: "Removes videos reserved for channel members.",
+          isOn: Binding(
+            get: { settings.hideMembersOnlyContent ?? false },
+            set: { settings.hideMembersOnlyContent = $0 }
+          )
+        )
+      }
+      if settings.hideEndScreens != nil {
+        LiveSettingToggle(
+          "Hide end screens",
+          help: "The cards YouTube creators place over the last seconds of a video.",
+          isOn: Binding(
+            get: { settings.hideEndScreens ?? false },
+            set: { settings.hideEndScreens = $0 }
           )
         )
       }
