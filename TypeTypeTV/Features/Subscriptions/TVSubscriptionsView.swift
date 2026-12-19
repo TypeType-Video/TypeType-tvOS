@@ -48,6 +48,7 @@ struct TVSubscriptionsView: View {
         }
         .scrollClipDisabled()
         .tvReportsScroll()
+        .tvFeedNewsReminder(model, hidden: dependencies.hiddenVideos, allowed: selected == nil)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

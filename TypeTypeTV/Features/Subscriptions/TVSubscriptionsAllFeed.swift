@@ -5,6 +5,8 @@ struct TVSubscriptionsAllFeed: View {
   @ObservedObject var hidden: LiveHiddenVideos
   @StateObject private var hold = TVHiddenPlaceHold()
   @Environment(\.tvVideoMenuShown) private var menuShown
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var newsFocus: String?
   let columns: Int
   let cardWidth: CGFloat
   let onOpen: (LiveVideoItem) -> Void
@@ -14,6 +16,7 @@ struct TVSubscriptionsAllFeed: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 32) {
       HStack(spacing: 24) {
+        TVFeedNewsButton(model: model, hidden: hidden, onShow: showNews)
         TVSubscriptionGroupMenu(model: model)
         if let hides = model.hidesWatched, !model.videos.isEmpty {
           Button { Task { await model.setHidesWatched(!hides) } } label: {
@@ -25,9 +28,22 @@ struct TVSubscriptionsAllFeed: View {
       }
       .padding(.horizontal, TVDimens.safeStart)
       feed.environment(\.tvMenuPlace, .subscriptions)
-        .environment(\.tvFocusTarget, hold.focusTarget(in: .subscriptions))
+        .environment(\.tvFocusTarget, newsFocus ?? hold.focusTarget(in: .subscriptions))
     }
     .onChange(of: menuShown) { _, shown in hold.menuChanged(shown, hidden: hidden, lists: [.subscriptions: model.visibleVideos]) }
+    .task(id: NewsWatch(active: scenePhase == .active, loaded: model.state == .loaded, filter: model.filter)) {
+      if scenePhase == .active { await model.watchForNews() }
+    }
+  }
+
+  private func showNews() {
+    model.showNews()
+    Task {
+      guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+      newsFocus = videos.first?.canonicalID
+      guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+      newsFocus = nil
+    }
   }
 
   @ViewBuilder
@@ -63,4 +79,10 @@ struct TVSubscriptionsAllFeed: View {
       .buttonStyle(.tvPill)
       .frame(maxWidth: .infinity)
   }
+}
+
+private struct NewsWatch: Hashable {
+  let active: Bool
+  let loaded: Bool
+  let filter: LiveSubscriptionFilter
 }
