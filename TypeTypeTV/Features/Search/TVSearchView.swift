@@ -2,14 +2,14 @@ import SwiftUI
 
 struct TVSearchView: View {
   @StateObject private var model: LiveSearchViewModel
-  @FocusState private var barFocused: Bool
+  @StateObject private var ideas: TVSearchIdeas
   @FocusState private var entry: String?
-  @Environment(\.tvContentFocusRequest) private var focusRequest
   @Environment(\.tvRemoteSearch) private var remoteSearch
   @State private var focusResults = false
   @State private var startedOnService = false
   @EnvironmentObject private var account: TVAccountSettings
   private let services: LiveServiceSelection
+  private let hidden: LiveHiddenVideos
   let onOpen: (LiveVideoItem) -> Void
   let onOpenChannel: (LiveChannelResult) -> Void
   let onOpenPlaylist: (LivePlaylistResult) -> Void
@@ -31,7 +31,9 @@ struct TVSearchView: View {
         settingsService: dependencies.settingsService
       )
     )
+    _ideas = StateObject(wrappedValue: TVSearchIdeas(service: dependencies.searchService))
     services = dependencies.serviceSelection
+    hidden = dependencies.hiddenVideos
     self.onOpen = onOpen
     self.onOpenChannel = onOpenChannel
     self.onOpenPlaylist = onOpenPlaylist
@@ -42,9 +44,15 @@ struct TVSearchView: View {
       .scrollClipDisabled()
       .tvContentEdges()
       .background(TVPalette.ink.ignoresSafeArea())
-      .defaultFocus($barFocused, true, priority: .userInitiated)
-      .onChange(of: focusRequest) { _, _ in barFocused = true }
+      .searchable(text: $model.query, prompt: Text("Videos, channels, playlists"))
+      .searchSuggestions {
+        ForEach(ideas.suggestions, id: \.self) { Text(verbatim: $0).searchCompletion($0) }
+      }
       .task(id: model.query) { await search() }
+      .task(id: model.query) { await ideas.suggest(for: model.query, serviceID: model.selectedServiceID) }
+      .task(id: model.selectedServiceID) {
+        await ideas.loadTrending(serviceID: model.selectedServiceID, hidesShorts: account.settings?.hideShorts ?? false)
+      }
       .onChange(of: remoteSearch, initial: true) { _, request in
         if request.id > 0, model.query != request.text { model.query = request.text }
       }
@@ -70,15 +78,11 @@ struct TVSearchView: View {
 
   private var screen: some View {
     VStack(alignment: .leading, spacing: 24) {
-      TVSearchScope(model: model)
-      TVSearchField(query: $model.query, recent: model.history.map(\.term), focus: $barFocused)
+      TVSearchScope(model: model).padding(.horizontal, TVDimens.safeStart)
       panel
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(minHeight: 580, alignment: .topLeading)
         .focusSection()
     }
-    .focusSection()
-    .padding(.horizontal, TVDimens.safeStart)
     .frame(maxWidth: .infinity, alignment: .topLeading)
   }
 
@@ -94,21 +98,37 @@ struct TVSearchView: View {
   private var panel: some View {
     switch model.state {
     case .idle:
-      TVSearchMessage(title: "What do you want to watch?", detail: "Select the search bar to type or dictate, or pick a recent search.") {
-        if !model.history.isEmpty { recentSearches }
-      }
+      idle
     case .loading:
       LazyVGrid(columns: TVSearchResultList.columns, alignment: .leading, spacing: 56) {
         ForEach(0..<8, id: \.self) { _ in TVResultSkeleton() }
       }
       .padding(.top, 56)
+      .padding(.horizontal, TVDimens.safeStart)
     case .empty:
-      TVSearchMessage(title: "Nothing found", detail: "Try a shorter word, or search by genre or channel.") {}
+      TVSearchMessage(title: "Nothing found", detail: "Try a shorter word, or search by genre or channel.")
     case let .failed(message):
       TVScreenFailure(message: message) { Task { await model.submit(model.query, recordsHistory: false, keepsQuery: true) } }
     case .loaded:
       TVSearchResultList(model: model, entry: $entry, onOpen: openResult, onOpenChannel: onOpenChannel,
                          onOpenPlaylist: onOpenPlaylist)
+        .padding(.horizontal, TVDimens.safeStart)
+    }
+  }
+
+  @ViewBuilder
+  private var idle: some View {
+    let trending = hidden.visible(ideas.trending)
+    if model.history.isEmpty, trending.isEmpty {
+      TVSearchMessage(title: "What do you want to watch?", detail: "Type or dictate a title, a channel or a genre.")
+    } else {
+      VStack(alignment: .leading, spacing: 40) {
+        if !model.history.isEmpty { recentSearches }
+        if !trending.isEmpty {
+          TVShelfRow(shelf: LiveHomeShelf(id: "trending", title: String(localized: "Trending"), videos: trending), onOpen: onOpen)
+        }
+      }
+      .padding(.bottom, 80)
     }
   }
 
@@ -119,73 +139,37 @@ struct TVSearchView: View {
   }
 
   private var recentSearches: some View {
-    VStack(alignment: .leading, spacing: 24) {
+    VStack(alignment: .leading, spacing: 8) {
       Text("RECENT SEARCHES").font(TVType.label).tracking(3.6).foregroundStyle(TVPalette.textMid)
-      TVFlowLayout(spacing: 20) {
-        ForEach(model.history.prefix(8)) { item in
-          Button {
-            focusResults = true
-            model.query = item.term
-          } label: {
-            Label(item.term, systemImage: "clock.arrow.circlepath")
+        .padding(.leading, TVDimens.safeStart)
+      ScrollView(.horizontal) {
+        HStack(spacing: 20) {
+          ForEach(model.history.prefix(12)) { item in
+            Button {
+              focusResults = true
+              model.query = item.term
+            } label: {
+              Label(item.term, systemImage: "clock.arrow.circlepath")
+            }
+            .buttonStyle(.tvPill)
           }
-          .buttonStyle(.tvPill)
         }
+        .padding(.horizontal, TVDimens.safeStart)
+        .padding(.vertical, 20)
       }
-      .frame(width: 700, alignment: .leading)
+      .scrollClipDisabled()
     }
+    .focusSection()
   }
 }
 
-private struct TVSearchMessage<Content: View>: View {
+private struct TVSearchMessage: View {
   let title: LocalizedStringKey
   let detail: LocalizedStringKey
-  @ViewBuilder let content: () -> Content
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Image(systemName: "magnifyingglass").font(.system(size: 40, weight: .semibold)).foregroundStyle(TVPalette.textHigh)
-        .frame(width: 112, height: 112).background(TVPalette.glass, in: RoundedRectangle(cornerRadius: TVDimens.panelRadius))
-      Text(title).font(TVType.headline).foregroundStyle(TVPalette.textHigh).padding(.top, 20)
-      Text(detail).font(TVType.body).foregroundStyle(TVPalette.textMid)
-      content().padding(.top, 28)
-    }
-    .frame(width: 700, alignment: .leading)
-  }
-}
-
-struct TVFlowLayout: Layout {
-  var spacing: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let width = proposal.width ?? .infinity
-    return place(subviews, width: width).size
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (index, point) in place(subviews, width: bounds.width).points.enumerated() {
-      subviews[index].place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: .unspecified)
-    }
-  }
-
-  private func place(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], size: CGSize) {
-    var points: [CGPoint] = []
-    var x: CGFloat = 0
-    var y: CGFloat = 0
-    var lineHeight: CGFloat = 0
-    var widest: CGFloat = 0
-    for subview in subviews {
-      let size = subview.sizeThatFits(.unspecified)
-      if x > 0, x + size.width > width {
-        x = 0
-        y += lineHeight + spacing
-        lineHeight = 0
-      }
-      points.append(CGPoint(x: x, y: y))
-      x += size.width + spacing
-      lineHeight = max(lineHeight, size.height)
-      widest = max(widest, x - spacing)
-    }
-    return (points, CGSize(width: widest, height: y + lineHeight))
+    ContentUnavailableView(title, systemImage: "magnifyingglass", description: Text(detail))
+      .padding(.top, 60)
+      .frame(maxWidth: .infinity)
   }
 }

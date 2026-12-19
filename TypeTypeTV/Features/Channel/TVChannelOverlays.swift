@@ -1,39 +1,5 @@
 import SwiftUI
 
-struct TVChannelSearchPanel: View {
-  let channelName: String
-  let initial: String
-  let onSearch: (String) -> Void
-  let onClose: () -> Void
-  @State private var query = ""
-  @FocusState private var firstKey: Bool
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("Search \(channelName)").font(TVType.title).foregroundStyle(TVPalette.textHigh)
-      TVQueryField(query: query, recent: [])
-      TVSearchKeyboard(query: $query, firstKey: $firstKey)
-      Button {
-        onSearch(query)
-        onClose()
-      } label: {
-        Label("Search", systemImage: "magnifyingglass").frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.tvPillEmphasized)
-    }
-    .frame(width: 960)
-    .padding(40)
-    .background(TVPalette.surface, in: RoundedRectangle(cornerRadius: TVDimens.panelRadius))
-    .padding(.top, 150)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(TVPalette.ink.opacity(0.8).ignoresSafeArea())
-    .focusSection()
-    .defaultFocus($firstKey, true)
-    .onExitCommand(perform: onClose)
-    .onAppear { query = initial }
-  }
-}
-
 struct TVChannelMoreMenu: View {
   let channel: LiveContentControlItem
   let service: LiveContentControlsServiceProtocol

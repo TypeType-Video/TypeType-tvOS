@@ -3,6 +3,7 @@ import SwiftUI
 struct TVChannelScreen: View {
   @StateObject private var model: LiveChannelViewModel
   @State private var searching = false
+  @State private var query = ""
   @State private var menuOpen = false
   @State private var bannerScroll = TVBannerScroll()
   @FocusState private var focus: TVChannelFocus?
@@ -34,7 +35,10 @@ struct TVChannelScreen: View {
             TVChannelHeader(model: model, page: page, focus: $focus) { menuOpen = true }
               .padding(.top, -260)
             if !model.podcasts.isEmpty { podcasts.padding(.top, 48) }
-            TVChannelTabs(model: model, tabs: tabs, isYouTube: isYouTube, focus: $focus) { searching = true }
+            TVChannelTabs(model: model, tabs: tabs, isYouTube: isYouTube, focus: $focus) {
+              query = model.submittedQuery
+              searching = true
+            }
               .padding(.top, 32)
           }
           content.padding(.top, 16)
@@ -44,19 +48,20 @@ struct TVChannelScreen: View {
       .scrollClipDisabled()
       .tvReportsScroll()
       .tvFadesBanner(bannerScroll)
-      .disabled(searching || menuOpen)
-      if searching, let page = model.channel {
-        TVChannelSearchPanel(channelName: page.name, initial: model.submittedQuery,
-                             onSearch: { term in Task { await model.search(term) } }) { close(.search) }
-      }
+      .disabled(menuOpen)
       if menuOpen, let page = model.channel {
         TVChannelMoreMenu(
           channel: LiveContentControlItem(url: model.channelURL, name: page.name, thumbnailURL: page.avatarURL),
           service: contentControls
-        ) { close(.more) }
+        ) { closeMenu() }
       }
     }
     .ignoresSafeArea(edges: .top)
+    .alert("Search \(model.channel?.name ?? "")", isPresented: $searching) {
+      TextField("Search", text: $query)
+      Button("Search") { Task { await model.search(query) } }
+      Button("Cancel", role: .cancel) {}
+    }
     .tvContentEdges()
     .background(TVPalette.ink.ignoresSafeArea())
     .task {
@@ -67,10 +72,9 @@ struct TVChannelScreen: View {
     .onChange(of: focusRequest) { _, _ in focus = tabs.count > 1 ? .tab(model.selectedTab) : .more }
   }
 
-  private func close(_ origin: TVChannelFocus) {
-    searching = false
+  private func closeMenu() {
     menuOpen = false
-    Task { focus = model.submittedQuery.isEmpty || origin == .more ? origin : .search }
+    Task { focus = .more }
   }
 
   private var isYouTube: Bool { LiveChannelRequestURLBuilder.isYouTube(model.channelURL) }
