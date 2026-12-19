@@ -32,6 +32,7 @@ extension LivePlayerController {
         videoURL: video.url
       )
       settings = (try? await settingsRequest) ?? LiveSettings()
+      let startsPlaying = initialAutoplay && (!followsAutoplayOnOpen || settings.startsWhenOpened)
       applyLoadedSettings()
       afterFirstFrame { [weak self] in self?.loadBulletCommentsIfNeeded() }
       let loadedStream = try await streamRequest
@@ -79,14 +80,14 @@ extension LivePlayerController {
       }
       resetProviderRecoveryState(
         for: preparation,
-        autoplay: initialAutoplay
+        autoplay: startsPlaying
       )
       await audioSession
       startupTrace.mark("audio")
       guard generation == loadGeneration else { return }
       try await installWithProviderFallback(
         preparation,
-        autoplay: initialAutoplay,
+        autoplay: startsPlaying,
         seekOverride: nil
       )
     } catch is CancellationError {
@@ -107,8 +108,7 @@ extension LivePlayerController {
     guard let service, let stream else { return }
     // A Twitch live and its sound-only rendition do not share a timeline: the restart goes back to the live edge.
     let restartTime: TimeInterval? = stream.isLive && stream.twitchMedia != nil ? nil : position
-    // The in-house player plays while the AVPlayer stays paused: the controller's state is the one that tells.
-    let wasPlaying = autoplay ?? (state == .playing || player.timeControlStatus == .playing)
+    let wasPlaying = autoplay ?? nativePlayback.map { $0.player.state == .playing } ?? (player.timeControlStatus == .playing)
     state = .loading
     loadGeneration += 1
     loadTask?.cancel()

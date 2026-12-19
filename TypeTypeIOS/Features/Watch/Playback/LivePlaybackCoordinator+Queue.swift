@@ -15,7 +15,7 @@ extension LivePlaybackCoordinator {
     queue.currentIndex = index
     touchAndPersist()
     presentation = .expanded
-    replacePlayback(with: queue.videos[index], autoplay: true)
+    replacePlayback(with: queue.videos[index], autoplay: true, opened: true)
   }
 
   // From the lock screen or headphones: the player keeps its current size.
@@ -23,7 +23,7 @@ extension LivePlaybackCoordinator {
     guard queue.isActive, queue.videos.indices.contains(index), index != queue.currentIndex else { return }
     queue.currentIndex = index
     touchAndPersist()
-    replacePlayback(with: queue.videos[index], autoplay: true)
+    replacePlayback(with: queue.videos[index], autoplay: true, opened: true)
   }
 
   func playNext(index: Int) {

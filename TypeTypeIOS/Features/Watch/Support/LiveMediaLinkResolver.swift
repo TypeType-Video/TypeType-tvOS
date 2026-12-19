@@ -54,7 +54,7 @@ enum LiveMediaLinkResolver {
 
     switch route {
     case "watch", "shorts":
-      return query["v"].flatMap(videoDestination(for:))
+      return query["v"].flatMap { twitchPlayback(for: $0) ?? videoDestination(for: $0) }
     case "channel":
       return query["url"].flatMap(channelDestination(for:))
     case "playlist":
@@ -72,6 +72,16 @@ enum LiveMediaLinkResolver {
       return twitchDestination(for: nestedURL) ?? providerDestination(for: nestedURL)
     default:
       return nil
+    }
+  }
+
+  // A watch link plays what it names: a channel means its live, as in a live alert.
+  private static func twitchPlayback(for value: String) -> LiveMediaLinkDestination? {
+    switch URL(string: value).flatMap(LiveTwitchLink.target(for:)) {
+    case let .channel(login)?:
+      .video(LiveTwitchPlayback.item(liveOf: login, channelName: login, avatarURL: "", title: login))
+    case let link?: .video(LiveTwitchPlayback.item(for: link))
+    case nil: nil
     }
   }
 
