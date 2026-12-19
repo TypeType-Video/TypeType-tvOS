@@ -7,6 +7,7 @@ struct TVPlayerContent: View {
   let onOpenChannel: (String) -> Void
   let onOpenPlaylist: (LivePlaylistResult) -> Void
   let channelService: LiveChannelServiceProtocol
+  let connectURL: URL?
   @StateObject var session: TVPlayerSession
   @StateObject var actions: LiveVideoQuickActionsViewModel
   @StateObject var engagement: LiveVideoEngagementViewModel
@@ -39,6 +40,7 @@ struct TVPlayerContent: View {
     self.onOpenChannel = onOpenChannel
     self.onOpenPlaylist = onOpenPlaylist
     channelService = dependencies.channelService
+    connectURL = dependencies.serverStore.selectedServer()?.baseURL.flatMap(LiveInstancePage.youtubeSession)
     _session = StateObject(wrappedValue: TVPlayerSession(controller: controller))
     _actions = StateObject(wrappedValue: LiveVideoQuickActionsViewModel(video: controller.video, dependencies: dependencies))
     _engagement = StateObject(wrappedValue: LiveVideoEngagementViewModel(
@@ -70,7 +72,7 @@ struct TVPlayerContent: View {
       endScreen
       if session.controlsVisible, session.panel == nil {
         VStack(spacing: 0) {
-          TVPlayerControls(controller: controller, session: session, focus: $focus, onNext: nextVideo.map { next in { playback.open(next) } }, chatAvailable: chatAvailable)
+          TVPlayerControls(controller: controller, session: session, focus: $focus, onNext: nextVideo.map { next in { openUpcoming(next) } }, chatAvailable: chatAvailable)
             .onMoveCommand { if $0 == .down, !session.relatedOpen, !related.isEmpty { session.relatedOpen = true } }
           if session.relatedOpen {
             TVShelfRow(
@@ -94,14 +96,21 @@ struct TVPlayerContent: View {
       } else if let panel = session.panel {
         TVPlayerPanel(
           controller: controller, session: session, actions: actions, engagement: engagement,
-          comments: comments, threads: threads, voice: voice, panel: panel, queue: related, onOpen: { playback.open($0) }
+          comments: comments, threads: threads, voice: voice, panel: panel, queue: upcoming, onOpen: { openUpcoming($0) }
         )
       }
       if controller.state == .loading, let notice = controller.providerBlock { TVProviderBlockNotice(notice: notice) }
       if case let .failed(message) = controller.state {
-        TVPlayerFailure(message: message, onRetry: controller.retry, onClose: onClose)
+        TVPlayerFailure(
+          message: message, block: controller.videoBlock, connectURL: connectURL,
+          secondsToNext: playback.autoplayCountdownRemaining, onRetry: controller.retry,
+          onNext: playback.skipAutoplayCountdown, onStay: playback.cancelAutoplayCountdown, onClose: onClose
+        )
       }
-      if let remote { TVRemoteVolumeHUD(remote: remote) }
+      if let remote {
+        TVRemoteVolumeHUD(remote: remote)
+        TVRemoteQueueNotice(remote: remote)
+      }
     }
     .animation(.easeOut(duration: 0.2), value: session.controlsVisible)
     .animation(.easeOut(duration: 0.2), value: chatVisible)
@@ -128,7 +137,7 @@ struct TVPlayerContent: View {
     .onChange(of: session.controlsVisible) { _, _ in focus = restingFocus }
     .onChange(of: focus) { _, _ in session.touch() }
     .onChange(of: countdownActive) { _, active in
-      guard active else { return }
+      guard active, controller.videoBlock == nil else { return }
       if session.upNextDismissed || hidesRelated { playback.cancelAutoplayCountdown() } else { playback.playUpcomingNow() }
     }
     .onChange(of: session.relatedOpen) { _, open in
