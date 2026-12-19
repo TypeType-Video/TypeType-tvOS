@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 final class LiveAlgorithmViewModel: ObservableObject {
-  static let saveDelay: Duration = .milliseconds(700)
+  nonisolated static let saveDelay: Duration = .milliseconds(700)
 
   @Published private(set) var algorithms: [LiveRecommenderAlgorithm] = []
   @Published private(set) var settings = LiveRecommenderSettings()
