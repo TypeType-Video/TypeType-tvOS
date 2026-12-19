@@ -76,7 +76,8 @@ final class RootCoordinator: ObservableObject {
     instance = metadata
     isUsingOfflineSession = false
     dependencies.serviceSelection.configure(
-      supportedServiceIDs: metadata.supportedServices
+      supportedServiceIDs: metadata.supportedServices,
+      serverID: server.id
     )
     dependencies.pushNotificationsEnabled =
       metadata.pushNotifications?.enabled == true

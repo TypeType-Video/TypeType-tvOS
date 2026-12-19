@@ -13,13 +13,14 @@ final class LiveHomeViewModel: ObservableObject {
   @Published private(set) var showsContinueWatching = true
   @Published private(set) var offersNotInterested = false
 
-  let services: [VideoService]
+  @Published private(set) var services: [VideoService]
 
   private let service: HomeFeedServiceProtocol
   private let imagePipeline: TypeTypeImagePipeline
   private let historyService: LiveHistoryServiceProtocol
   private let settingsService: LiveSettingsServiceProtocol
   private let serviceSelection: LiveServiceSelection
+  private let hiddenVideos: LiveHiddenVideos?
   private let pageSize = 12
   private var nextCursor: String?
   private var requestID = UUID()
@@ -32,21 +33,21 @@ final class LiveHomeViewModel: ObservableObject {
     historyService: LiveHistoryServiceProtocol,
     settingsService: LiveSettingsServiceProtocol,
     serviceSelection: LiveServiceSelection,
-    imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline()
+    imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
+    hiddenVideos: LiveHiddenVideos? = nil
   ) {
+    self.hiddenVideos = hiddenVideos
     self.imagePipeline = imagePipeline
     self.service = service
     self.historyService = historyService
     self.settingsService = settingsService
     self.serviceSelection = serviceSelection
-    services = serviceSelection.services
-    selectedServiceID = serviceSelection.selectedID
-    serviceSelection.$selectedID
-      .removeDuplicates()
-      .dropFirst()
-      .sink { [weak self] serviceID in
+    services = serviceSelection.homeServices
+    selectedServiceID = serviceSelection.homeServiceID
+    serviceSelection.changes
+      .sink { [weak self] in
         Task { @MainActor [weak self] in
-          await self?.applyGlobalService(serviceID)
+          await self?.followServices()
         }
       }
       .store(in: &cancellables)
@@ -60,6 +61,13 @@ final class LiveHomeViewModel: ObservableObject {
     nextCursor = nil
     loadTask?.cancel()
     paginationTask?.cancel()
+    if serviceSelection.selectedPluginIsPending {
+      await serviceSelection.refreshPlugins()
+      guard requestID == currentRequest else { return }
+      selectedServiceID = serviceSelection.homeServiceID
+    } else {
+      Task { [serviceSelection] in await serviceSelection.refreshPlugins() }
+    }
     // Time-boxed: one stalled request would keep reload() loading forever.
     let settingsService = self.settingsService
     let settings = (try? await Self.withTimeout(seconds: 4) {
@@ -72,6 +80,7 @@ final class LiveHomeViewModel: ObservableObject {
       service: service, serviceID: selectedServiceID, limit: pageSize, hidden: settings.hideHomeRecommendations
     )
     loadTask = task
+    let hiddenBefore = hiddenVideos?.confirmedIDs(in: .continueWatching) ?? []
     let historyTask = Self.continueWatchingTask(historyService: historyService, hidden: settings.hideContinueWatching)
 
     let recommendationsResult = await task.result
@@ -89,6 +98,7 @@ final class LiveHomeViewModel: ObservableObject {
 
     if case let .success(items) = historyResult {
       continueWatching = Self.inProgress(items)
+      if !items.isEmpty { hiddenVideos?.forget(hiddenBefore, in: .continueWatching) }
     } else {
       continueWatching = []
     }
@@ -113,7 +123,13 @@ final class LiveHomeViewModel: ObservableObject {
     let saving = Task { await serviceSelection.select(serviceID) }
     await applyGlobalService(serviceID)
     await saving.value
-    await applyGlobalService(serviceSelection.selectedID)
+    await applyGlobalService(serviceSelection.homeServiceID)
+  }
+
+  private func followServices() async {
+    let offered = serviceSelection.homeServices
+    if services != offered { services = offered }
+    await applyGlobalService(serviceSelection.homeServiceID)
   }
 
   private func applyGlobalService(_ serviceID: Int) async {
@@ -158,17 +174,6 @@ final class LiveHomeViewModel: ObservableObject {
     } catch {
       guard requestID == currentRequest else { return }
       canLoadMore = true
-    }
-  }
-
-  func removeFromContinueWatching(_ item: LiveHistoryItem) async {
-    do {
-      try await historyService.remove(id: item.id)
-      continueWatching.removeAll { $0.id == item.id }
-      if continueWatching.isEmpty && videos.isEmpty {
-        state = .empty
-      }
-    } catch {
     }
   }
 

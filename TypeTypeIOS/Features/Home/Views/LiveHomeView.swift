@@ -21,7 +21,8 @@ struct LiveHomeView: View {
         historyService: coordinator.dependencies.historyService,
         settingsService: coordinator.dependencies.settingsService,
         serviceSelection: coordinator.dependencies.serviceSelection,
-        imagePipeline: coordinator.dependencies.imagePipeline
+        imagePipeline: coordinator.dependencies.imagePipeline,
+        hiddenVideos: coordinator.dependencies.hiddenVideos
       )
     )
     _refusals = StateObject(

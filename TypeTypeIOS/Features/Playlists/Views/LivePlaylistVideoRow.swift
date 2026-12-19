@@ -73,8 +73,7 @@ struct LivePlaylistVideoRow: View {
       video: video.video,
       dependencies: dependencies,
       onOpenChannel: onChannel,
-      removeLabel: "Remove from playlist",
-      onRemove: onRemove
+      removal: LiveVideoRemoval(title: "Remove from playlist", action: onRemove)
     )
     .accessibilityIdentifier("live.playlist.video")
     .task { await deArrowStore.prepare(video.video) }

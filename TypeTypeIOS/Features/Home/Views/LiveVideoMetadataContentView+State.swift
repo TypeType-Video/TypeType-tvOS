@@ -68,7 +68,8 @@ extension LiveVideoMetadataContentView {
   func routeResolvedLink(_ url: URL) {
     switch LiveMediaLinkResolver.destination(
       for: url,
-      serverURL: dependencies.serverStore.selectedServer()?.baseURL
+      serverURL: dependencies.serverStore.selectedServer()?.baseURL,
+      plugins: dependencies.serviceSelection.services
     ) {
     case let .video(linkedVideo):
       playbackCoordinator.open(linkedVideo)

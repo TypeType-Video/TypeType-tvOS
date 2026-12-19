@@ -98,6 +98,7 @@ extension AppDependencies {
         serverStore.selectedServer()?.baseURL
       }
     )
+    let imagePipeline = TypeTypeImagePipeline()
     return AppDependencies(
       serverStore: serverStore,
       sessionStore: sessionStore,
@@ -121,6 +122,7 @@ extension AppDependencies {
         apiClient: client
       ),
       historyService: LiveHistoryService(apiClient: client),
+      hiddenPlaceService: LiveHiddenPlaceService(apiClient: client),
       libraryService: LiveLibraryService(apiClient: client),
       libraryLayoutService: LiveLibraryLayoutService(apiClient: client),
       playlistsService: LivePlaylistsService(apiClient: client),
@@ -128,8 +130,11 @@ extension AppDependencies {
       accountProfileService: accountProfileService,
       settingsService: settingsService,
       serviceSelection: LiveServiceSelection(
-        settingsService: settingsService
+        settingsService: settingsService,
+        catalog: LiveServerServicesService(apiClient: client),
+        loadIcon: { await imagePipeline.image(for: $0, maxPixelSize: 160) }
       ),
+      accountPluginsService: LiveAccountPluginsService(apiClient: client),
       notificationsService: notificationsService,
       pushNotificationsService: pushNotificationsService,
       rssFeedService: rssFeedService,
@@ -200,6 +205,7 @@ extension AppDependencies {
           serverStore.selectedServer()?.baseURL
         }
       ),
+      imagePipeline: imagePipeline,
       platform: platform,
       crashReports: crashReports
     )

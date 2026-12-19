@@ -18,8 +18,7 @@ struct LiveCollectionVideoCard: View {
         video: item.video,
         dependencies: dependencies,
         onOpenChannel: onChannel,
-        removeLabel: "Remove from collection",
-        onRemove: onRemove
+        removal: LiveVideoRemoval(title: "Remove from collection", action: onRemove)
       )
       .accessibilityIdentifier("live.library.video")
   }

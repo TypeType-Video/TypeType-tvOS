@@ -11,13 +11,15 @@ extension LiveVideoMetadataContentView {
     }
 
     // The stream arrives with an empty relatedStreams before the real list: empty means still loading.
-    let relatedReady = !(
-      playerController.stream?.relatedStreams.isEmpty ?? true
-    )
+    // A plugin answers once, so an empty list there is final.
+    let related = playerController.stream?.relatedStreams ?? []
+    let answersOnce = playerController.stream != nil && VideoService.hosting(resolvedVideo.url) == nil
+    let relatedReady = !related.isEmpty || answersOnce
     if !playerController.isOfflineContent,
+      !(related.isEmpty && answersOnce),
       !(playerController.settings.hideRelatedVideos),
       resolvedVideo.twitchLink == nil {
-      if relatedReady, let related = playerController.stream?.relatedStreams {
+      if relatedReady {
         LiveRelatedVideosSection(
           playerController: playerController,
           videos: related.hidingShorts(playerController.settings.hideShorts),

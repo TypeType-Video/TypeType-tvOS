@@ -125,7 +125,9 @@ extension LiveAuthenticatedAppView {
         let target = await shortLinks.resolve(pending)
         if LiveShortLinkService.code(of: target) == nil {
           coordinator.pendingIncomingURL = target
-        } else if case let .video(video) = LiveMediaLinkResolver.destination(for: pending, serverURL: coordinator.selectedServer?.baseURL) {
+        } else if case let .video(video) = LiveMediaLinkResolver.destination(
+          for: pending, serverURL: coordinator.selectedServer?.baseURL, plugins: serviceSelection.services
+        ) {
           playbackCoordinator.open(video)
         }
       }

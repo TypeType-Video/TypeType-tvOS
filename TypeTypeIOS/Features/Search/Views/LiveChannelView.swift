@@ -80,7 +80,9 @@ struct LiveChannelView: View {
   }
 
   func routeResolvedLink(_ url: URL) {
-    switch LiveMediaLinkResolver.destination(for: url, serverURL: dependencies.serverStore.selectedServer()?.baseURL) {
+    switch LiveMediaLinkResolver.destination(
+      for: url, serverURL: dependencies.serverStore.selectedServer()?.baseURL, plugins: dependencies.serviceSelection.services
+    ) {
     case let .video(video): selectedVideo = video
     case let .channel(channelURL): linkedChannel = LiveChannelLink(url: channelURL)
     case let .playlist(playlist): selectedPlaylist = playlist

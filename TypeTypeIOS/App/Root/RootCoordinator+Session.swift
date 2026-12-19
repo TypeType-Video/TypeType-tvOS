@@ -29,7 +29,8 @@ extension RootCoordinator {
       guard selectedServer?.id == server.id else { return }
       instance = metadata
       dependencies.serviceSelection.configure(
-        supportedServiceIDs: metadata.supportedServices
+        supportedServiceIDs: metadata.supportedServices,
+        serverID: server.id
       )
       dependencies.pushNotificationsEnabled =
         metadata.pushNotifications?.enabled == true
@@ -73,7 +74,8 @@ extension RootCoordinator {
         baseURL: baseURL
       )
       dependencies.serviceSelection.configure(
-        supportedServiceIDs: instance?.supportedServices ?? [0]
+        supportedServiceIDs: instance?.supportedServices ?? [0],
+        serverID: server.id
       )
       dependencies.pushNotificationsEnabled =
         instance?.pushNotifications?.enabled == true
@@ -154,6 +156,11 @@ extension RootCoordinator {
     state = .authenticated
     Task {
       await dependencies.serviceSelection.refresh()
+    }
+    if !result.user.id.hasPrefix("guest:") {
+      Task {
+        await dependencies.accountPlugins.load()
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveSubscriptionChannelRow<GroupActions: View>: View {
   let channel: LiveSubscription
   let groupNames: [String]
+  let service: VideoService?
   let onOpen: () -> Void
   let onUnsubscribe: () -> Void
   @ViewBuilder let groupActions: () -> GroupActions
@@ -59,10 +60,6 @@ struct LiveSubscriptionChannelRow<GroupActions: View>: View {
     groupActions()
     Divider()
     Button("Unsubscribe", systemImage: "person.badge.minus", role: .destructive, action: onUnsubscribe)
-  }
-
-  private var service: VideoService? {
-    VideoService.hosting(channel.channelURL)
   }
 
   private var subtitle: String {

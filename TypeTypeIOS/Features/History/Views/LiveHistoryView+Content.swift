@@ -51,7 +51,7 @@ extension LiveHistoryView {
                 guard !item.channelURL.isEmpty else { return }
                 selectedChannelURL = item.channelURL
               },
-              onRemove: { pendingRemoval = item }
+              removal: LiveVideoRemoval(title: "Remove from history") { pendingRemoval = item }
             )
             .popover(
               isPresented: Binding(

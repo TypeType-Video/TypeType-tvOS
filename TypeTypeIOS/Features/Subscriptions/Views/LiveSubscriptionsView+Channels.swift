@@ -16,6 +16,7 @@ extension LiveSubscriptionsView {
               LiveSubscriptionChannelRow(
                 channel: channel,
                 groupNames: groupNames(for: channel),
+                service: coordinator.dependencies.serviceSelection.service(hosting: channel.channelURL),
                 onOpen: { selectedChannel = channel },
                 onUnsubscribe: { Task { await viewModel.unsubscribe(channel) } }
               ) {

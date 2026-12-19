@@ -18,9 +18,13 @@ extension LiveHomeView {
   var feed: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 28) {
-        if viewModel.showsContinueWatching,
-          !viewModel.continueWatching.isEmpty {
-          continueWatchingSection
+        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+          let items = viewModel.continueWatching.filter {
+            !hidden.hides($0.video) && !hidden.isHidden($0.video, in: .continueWatching)
+          }
+          if viewModel.showsContinueWatching, !items.isEmpty {
+            continueWatchingSection(items)
+          }
         }
 
         if viewModel.showsRecommendations {
@@ -37,13 +41,13 @@ extension LiveHomeView {
     }
   }
 
-  private var continueWatchingSection: some View {
+  private func continueWatchingSection(_ items: [LiveHistoryItem]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Continue watching")
         .font(.headline)
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 14) {
-          ForEach(viewModel.continueWatching) { item in
+          ForEach(items) { item in
             LiveHistoryCard(
               item: item,
               dependencies: coordinator.dependencies,
@@ -52,10 +56,9 @@ extension LiveHomeView {
                 guard !item.channelURL.isEmpty else { return }
                 selectedChannelURL = item.channelURL
               },
-              onRemove: {
-                Task {
-                  await viewModel.removeFromContinueWatching(item)
-                }
+              removal: LiveVideoRemoval(title: "Remove from Continue watching", systemImage: "eye.slash", role: nil) {
+                let dependencies = coordinator.dependencies
+                dependencies.videoHider.hide(item.video, from: .continueWatching, toasts: dependencies.toasts)
               }
             )
             .frame(width: 260)
