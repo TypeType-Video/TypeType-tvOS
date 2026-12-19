@@ -91,7 +91,7 @@ extension LiveHomeView {
 
   private func errorView(_ message: String) -> some View {
     ContentUnavailableView {
-      Label("Recommendations unavailable", systemImage: "wifi.exclamationmark")
+      LiveReactionLabel("Recommendations unavailable")
     } description: {
       Text(message)
     } actions: {

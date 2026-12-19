@@ -38,8 +38,32 @@ extension LiveHomeView {
     }
   }
 
+  // On an iPhone the trailing buttons leave the title a letter or two wide; the tab bar already names the page.
+  @ToolbarContentBuilder
+  var titleToolbar: some ToolbarContent {
+    if horizontalSizeClass == .compact {
+      ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+    }
+  }
+
+  var groupsAccountItems: Bool {
+    horizontalSizeClass == .regular || dynamicTypeSize.isAccessibilitySize
+  }
+
   @ToolbarContentBuilder
   var accountsToolbar: some ToolbarContent {
+    if groupsAccountItems {
+      ToolbarItem(placement: .topBarTrailing) { LiveRemoteToolbarButton() }
+      ToolbarItem(placement: .topBarTrailing) {
+        LiveHomeAccountMenu(coordinator: coordinator, notificationCenter: notificationCenter, destination: $destination)
+      }
+    } else {
+      separateAccountItems
+    }
+  }
+
+  @ToolbarContentBuilder
+  private var separateAccountItems: some ToolbarContent {
     ToolbarItemGroup(placement: .topBarTrailing) {
       LiveRemoteToolbarButton()
       if let user = coordinator.currentUser,
@@ -80,6 +104,8 @@ extension LiveHomeView {
       Text(count > 99 ? "99+" : String(count))
         .font(.caption2.weight(.bold))
         .foregroundStyle(.white)
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 4)
         .frame(minWidth: 16, minHeight: 16)
         .background(Color.red, in: Capsule())

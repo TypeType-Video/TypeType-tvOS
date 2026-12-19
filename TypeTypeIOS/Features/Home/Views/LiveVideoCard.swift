@@ -94,9 +94,7 @@ struct LiveVideoCard: View {
       .overlay(alignment: .topLeading) {
         stateBadges
       }
-      .liveThumbnailProgress(
-        watchProgress.fraction(forVideoID: video.canonicalID)
-      )
+      .liveThumbnailProgress(watchProgress.displayFraction(for: video))
       .clipShape(
         RoundedRectangle(cornerRadius: 14, style: .continuous)
       )
