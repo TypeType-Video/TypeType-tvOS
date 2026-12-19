@@ -99,6 +99,7 @@ extension AppDependencies {
       }
     )
     let imagePipeline = TypeTypeImagePipeline()
+    let videoCapabilities = LiveVideoCapabilities()
     return AppDependencies(
       serverStore: serverStore,
       sessionStore: sessionStore,
@@ -203,8 +204,10 @@ extension AppDependencies {
         apiClient: client,
         serverURLProvider: {
           serverStore.selectedServer()?.baseURL
-        }
+        },
+        videoCapabilities: videoCapabilities
       ),
+      videoCapabilities: videoCapabilities,
       imagePipeline: imagePipeline,
       platform: platform,
       crashReports: crashReports
