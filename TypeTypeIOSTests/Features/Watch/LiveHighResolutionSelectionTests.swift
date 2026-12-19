@@ -7,9 +7,12 @@ final class LiveHighResolutionSelectionTests: XCTestCase {
   private func capabilities(
     height: Int = 2_160,
     hdr: Bool = false,
-    decodes: Bool = true
+    decodes: Bool = true,
+    automatic: Bool = true
   ) -> LiveVideoCapabilities {
-    LiveVideoCapabilities(display: .init(height: height, showsHDR: hdr), decodesVP9: { decodes })
+    LiveVideoCapabilities(
+      display: .init(height: height, showsHDR: hdr), automaticGoesAbove1080p: automatic, decodesVP9: { decodes }
+    )
   }
 
   private func chosen(
@@ -46,6 +49,14 @@ final class LiveHighResolutionSelectionTests: XCTestCase {
     XCTAssertEqual(Set(standard), [308, 315])
     let hdr = capabilities(hdr: true).highResolutionSources(in: sources).map(\.itag)
     XCTAssertEqual(Set(hdr), [336, 337])
+  }
+
+  func testAutoStaysAt1080pAndHigherIsPickedByHand() throws {
+    let device = capabilities(automatic: false)
+    XCTAssertEqual(try chosen(device), 299)
+    XCTAssertEqual(try chosen(device, itag: 315), 315)
+    XCTAssertEqual(try chosen(device, quality: "1440p"), 308)
+    XCTAssertEqual(try chosen(LiveVideoCapabilities(display: .init(height: 2_160), decodesVP9: { true })), 299)
   }
 
   func testAutoFollowsTheScreen() throws {

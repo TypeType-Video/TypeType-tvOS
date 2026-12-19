@@ -11,6 +11,7 @@ final class LiveVideoCapabilities: @unchecked Sendable {
 
   let throughput = LiveThroughput()
   private let decodesVP9: @Sendable () -> Bool
+  private let automaticGoesAbove1080p: Bool
   private let lock = NSLock()
   private var display: Display
   private var isRefused = false
@@ -18,9 +19,11 @@ final class LiveVideoCapabilities: @unchecked Sendable {
 
   init(
     display: Display = Display(),
+    automaticGoesAbove1080p: Bool = false,
     decodesVP9: @escaping @Sendable () -> Bool = { VideoDecoderSupport.decodesVP9 }
   ) {
     self.display = display
+    self.automaticGoesAbove1080p = automaticGoesAbove1080p
     self.decodesVP9 = decodesVP9
   }
 
@@ -50,6 +53,7 @@ final class LiveVideoCapabilities: @unchecked Sendable {
   // The automatic choice stays at what the screen can show and the connection has been carrying.
   func suitsAutomaticChoice(_ source: LivePlaybackVideoSource) -> Bool {
     guard source.isHighResolution else { return true }
+    guard automaticGoesAbove1080p else { return false }
     let (height, heavy) = lock.withLock { (display.height, heavyTier) }
     return source.tier <= height
       && heavy.map { source.tier < $0 } ?? true

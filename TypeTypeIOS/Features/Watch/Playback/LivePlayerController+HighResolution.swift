@@ -60,7 +60,7 @@ extension LivePlayerController {
   // picked by hand is left alone.
   func noteHighResolutionStall(_ playback: LiveNativePlayback) {
     guard playback.hasStarted, playback.preparation.video?.isHighResolution == true, selectedVideoItag == nil,
-      !playback.isSettlingAfterSeek
+      !playback.isSettlingAfterSeek, providerBlock == nil
     else { return }
     playback.stalls += 1
     if playback.stalls >= 2 {
