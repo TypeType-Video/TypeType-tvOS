@@ -2,13 +2,15 @@ import SwiftUI
 
 struct TVPlaylistView: View {
   @StateObject private var model: LivePublicPlaylistViewModel
-  @FocusState private var saveFocused: Bool
+  @FocusState private var entryFocused: Bool
   @Environment(\.tvContentFocusRequest) private var focusRequest
-  let onOpen: (LiveVideoItem) -> Void
+  private let hidden: LiveHiddenVideos
+  let onPlay: (TVQueueRequest) -> Void
 
-  init(playlist: LivePlaylistResult, dependencies: AppDependencies, onOpen: @escaping (LiveVideoItem) -> Void) {
+  init(playlist: LivePlaylistResult, dependencies: AppDependencies, onPlay: @escaping (TVQueueRequest) -> Void) {
     _model = StateObject(wrappedValue: LivePublicPlaylistViewModel(playlist: playlist, service: dependencies.playlistsService))
-    self.onOpen = onOpen
+    hidden = dependencies.hiddenVideos
+    self.onPlay = onPlay
   }
 
   var body: some View {
@@ -23,7 +25,7 @@ struct TVPlaylistView: View {
           case let .failed(message):
             TVScreenFailure(message: message) { Task { await model.reload() } }
           case .loaded:
-            TVVideoGrid(videos: model.videos, isLoadingMore: model.isLoadingMore, columnCount: 3, cardWidth: 536, onOpen: onOpen) {
+            TVVideoGrid(videos: model.videos, isLoadingMore: model.isLoadingMore, columnCount: 3, cardWidth: 536, onOpen: { onPlay(model.queue(from: $0, hidden: hidden)) }) {
               Task { await model.loadMore() }
             }
           }
@@ -36,8 +38,8 @@ struct TVPlaylistView: View {
     }
     .tvContentEdges()
     .background(TVPalette.ink.ignoresSafeArea())
-    .defaultFocus($saveFocused, true)
-    .onChange(of: focusRequest) { _, _ in saveFocused = true }
+    .defaultFocus($entryFocused, true)
+    .onChange(of: focusRequest) { _, _ in entryFocused = true }
     .task { await model.prepare() }
   }
 
@@ -50,12 +52,20 @@ struct TVPlaylistView: View {
       .accessibilityElement(children: .combine)
       Spacer(minLength: 0)
       VStack(alignment: .trailing, spacing: 12) {
-        let saved = model.savedID != nil
-        Button { Task { await model.toggleSaved() } } label: {
-          Label(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark")
+        HStack(spacing: 20) {
+          TVPlaylistPlayButtons(
+            isPreparing: model.isPreparingPlayback,
+            onPlay: { onPlay(model.queue(hidden: hidden)) },
+            onShuffle: { Task { if let queue = await model.shuffledQueue(hidden: hidden) { onPlay(queue) } } }
+          )
+          .disabled(model.videos.isEmpty)
+          let saved = model.savedID != nil
+          Button { Task { await model.toggleSaved() } } label: {
+            Label(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark")
+          }
+          .buttonStyle(.tvPill)
+          .focused($entryFocused)
         }
-        .buttonStyle(saved ? .tvPill : .tvPillEmphasized)
-        .focused($saveFocused)
         if let error = model.errorMessage {
           Text(verbatim: error).font(TVType.meta).foregroundStyle(TVPalette.accent).lineLimit(2).frame(width: 480, alignment: .trailing)
         }

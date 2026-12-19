@@ -80,7 +80,7 @@ struct TVShellView: View {
       .tag(TVTab.search)
 
       NavigationStack(path: $paths.library) {
-        TVLibraryView(dependencies: coordinator.dependencies, refresh: playbackEnded, section: $librarySection, onOpen: { open($0) })
+        TVLibraryView(dependencies: coordinator.dependencies, refresh: playbackEnded, section: $librarySection, onOpen: { open($0) }, onPlay: { play($0) })
           .navigationDestination(for: TVRoute.self, destination: destination)
       }
       .environment(\.tvContentFocusRequest, contentFocus[.library] ?? 0)

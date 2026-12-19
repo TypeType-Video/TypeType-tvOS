@@ -50,7 +50,7 @@ extension TVShellView {
       TVChannelScreen(url: url, dependencies: coordinator.dependencies, onOpen: { open($0) },
                       onOpenPlaylist: { push(.playlist($0)) })
     case let .playlist(playlist):
-      TVPlaylistView(playlist: playlist, dependencies: coordinator.dependencies, onOpen: { open($0) })
+      TVPlaylistView(playlist: playlist, dependencies: coordinator.dependencies) { play($0) }
     case let .twitch(route):
       twitchDestination(route)
     case let .twitchSearch(query):

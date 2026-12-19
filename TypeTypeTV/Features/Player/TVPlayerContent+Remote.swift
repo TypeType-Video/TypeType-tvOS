@@ -39,7 +39,23 @@ extension TVPlayerContent {
 
   var hidesRelated: Bool { controller.settings.hideRelatedVideos && !playback.queue.isActive }
 
-  var nextVideo: LiveVideoItem? { related.first }
+  var upcoming: [LiveVideoItem] {
+    let queue = playback.queue
+    guard queue.isActive else { return related }
+    return queue.repeatMode == .all
+      ? Array(queue.videos[(queue.currentIndex + 1)...] + queue.videos[..<queue.currentIndex])
+      : Array(queue.videos[(queue.currentIndex + 1)...])
+  }
+
+  var nextVideo: LiveVideoItem? { upcoming.first }
+
+  func openUpcoming(_ video: LiveVideoItem) {
+    if let index = playback.queue.videos.firstIndex(where: { $0.url == video.url }), playback.queue.isActive {
+      playback.play(index: index)
+    } else {
+      playback.open(video)
+    }
+  }
 
   private func select() {
     TVJournal.note("player", "select on video")

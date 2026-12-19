@@ -17,9 +17,11 @@ struct TVLibraryView: View {
   let dependencies: AppDependencies
   let refresh: Int
   let onOpen: (LiveVideoItem) -> Void
+  let onPlay: (TVQueueRequest) -> Void
 
   init(
-    dependencies: AppDependencies, refresh: Int, section: Binding<TVLibrarySection>, onOpen: @escaping (LiveVideoItem) -> Void
+    dependencies: AppDependencies, refresh: Int, section: Binding<TVLibrarySection>, onOpen: @escaping (LiveVideoItem) -> Void,
+    onPlay: @escaping (TVQueueRequest) -> Void
   ) {
     _section = section
     _collections = StateObject(
@@ -35,6 +37,7 @@ struct TVLibraryView: View {
     self.dependencies = dependencies
     self.refresh = refresh
     self.onOpen = onOpen
+    self.onPlay = onPlay
   }
 
   var body: some View {
@@ -132,10 +135,10 @@ struct TVLibraryView: View {
     case .watchLater:
       collectionGrid(collections.watchLater.map(\.video))
     case let .playlist(playlist):
-      TVLibraryPlaylist(playlist: playlist, service: dependencies.playlistsService, refresh: refresh, onOpen: onOpen)
+      TVLibraryPlaylist(playlist: playlist, service: dependencies.playlistsService, refresh: refresh, onPlay: onPlay)
         .id(playlist.id)
     case let .saved(saved):
-      TVLibrarySaved(saved: saved, service: dependencies.playlistsService, onOpen: onOpen)
+      TVLibrarySaved(saved: saved, dependencies: dependencies, onPlay: onPlay)
         .id(saved.id)
     }
   }
