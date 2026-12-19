@@ -40,9 +40,21 @@ struct TVServiceLabel: View {
       if let icon = service.icon {
         Image(uiImage: icon).resizable().scaledToFit().frame(width: 36, height: 36)
           .clipShape(RoundedRectangle(cornerRadius: 6))
+      } else if fallback == nil, let logo = service.menuLogo {
+        Image(uiImage: logo)
       } else {
         Image(systemName: fallback ?? service.systemImage)
       }
     }
+  }
+}
+
+private extension VideoService {
+  var menuLogo: UIImage? {
+    guard let assetName, let image = UIImage(named: assetName) else { return nil }
+    let size = CGSize(width: 40, height: 40)
+    return UIGraphicsImageRenderer(size: size)
+      .image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+      .withRenderingMode(.alwaysTemplate)
   }
 }
