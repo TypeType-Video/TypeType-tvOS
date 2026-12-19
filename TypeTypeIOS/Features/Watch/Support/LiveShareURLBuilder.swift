@@ -119,19 +119,19 @@ struct LiveShareChoiceCard: View {
         row("Original link", action: onOriginal)
         Divider()
       }
-      row("Cancel", action: onCancel)
+      row("Cancel", color: .systemRed, action: onCancel)
     }
     .frame(width: 280)
     .presentationCompactAdaptation(.popover)
     .accessibilityIdentifier("live.share.choice")
   }
 
-  private func row(_ title: String, action: @escaping () -> Void) -> some View {
+  private func row(_ title: LocalizedStringKey, color: Color = .primary, action: @escaping () -> Void) -> some View {
     Button {
       action()
     } label: {
       Text(title)
-        .foregroundStyle(title == "Cancel" ? Color.systemRed : .primary)
+        .foregroundStyle(color)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .padding(.horizontal, 16)
         .contentShape(Rectangle())
