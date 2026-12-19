@@ -4,19 +4,36 @@ struct TVCaptionOverlay: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var subtitles: LiveNativeSubtitleTrack
   let raised: Bool
+  @StateObject private var system: TVSystemCaptions
+
+  init(controller: LivePlayerController, subtitles: LiveNativeSubtitleTrack, raised: Bool) {
+    self.controller = controller
+    self.subtitles = subtitles
+    self.raised = raised
+    _system = StateObject(wrappedValue: TVSystemCaptions(player: controller.player))
+  }
 
   var body: some View {
-    if controller.drawnSubtitleTime != nil, controller.subtitlesEnabled, !subtitles.cues.isEmpty {
-      TimelineView(.animation(minimumInterval: 0.2, paused: controller.state != .playing)) { _ in
-        if let time = controller.drawnSubtitleTime, let cue = LiveWebVTT.cue(at: time, in: subtitles.cues) {
-          TVCaptionText(text: cue.text, styles: controller.settings.captionStyles)
-        }
-      }
+    caption
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
       .padding(.bottom, raised ? 340 : 90)
       .animation(.easeOut(duration: 0.2), value: raised)
       .allowsHitTesting(false)
       .accessibilityHidden(true)
+  }
+
+  @ViewBuilder
+  private var caption: some View {
+    if controller.drawnSubtitleTime != nil {
+      if controller.subtitlesEnabled, !subtitles.cues.isEmpty {
+        TimelineView(.animation(minimumInterval: 0.2, paused: controller.state != .playing)) { _ in
+          if let time = controller.drawnSubtitleTime, let cue = LiveWebVTT.cue(at: time, in: subtitles.cues) {
+            TVCaptionText(text: cue.text, styles: controller.settings.captionStyles)
+          }
+        }
+      }
+    } else if let text = system.text {
+      TVCaptionText(text: text, styles: controller.settings.captionStyles)
     }
   }
 }
