@@ -1,4 +1,4 @@
-import Foundation
+import CoreMedia
 
 public enum MP4TrackKind: Hashable, Sendable {
   case video
@@ -16,6 +16,15 @@ public struct MP4TrackInfo: Equatable, Sendable {
   public let channelCount: Int
   public let sampleRate: Double
   public let defaults: MP4SampleDefaults
+  public var color: VideoColor?
+  public var webM: WebMTiming?
+
+  // The instance numbers segments from 1, one per entry of the index.
+  func indexedSequence(at time: CMTime) -> Int? {
+    guard let starts = webM?.segmentStarts, !starts.isEmpty else { return nil }
+    let target = CMTimeConvertScale(time, timescale: CMTimeScale(timescale), method: .roundTowardNegativeInfinity).value
+    return max(starts.prefix { $0 <= target }.count, 1)
+  }
 }
 
 public struct MP4SampleDefaults: Equatable, Sendable {
