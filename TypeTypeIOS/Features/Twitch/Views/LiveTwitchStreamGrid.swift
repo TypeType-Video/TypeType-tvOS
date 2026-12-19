@@ -40,6 +40,7 @@ struct LiveTwitchPagedContent<Item: Identifiable & Decodable, Content: View>: Vi
         LiveTwitchMessage(text: Text(empty), systemImage: "dot.radiowaves.left.and.right", retry: nil)
       } else {
         VStack(spacing: 12) {
+          if let failure = list.refreshFailure { LiveTwitchRefreshFailure(message: failure) }
           content(list.items)
           LiveIncrementalLoadingTrigger(
             canLoadMore: list.canLoadMore && !list.moreFailed,
@@ -56,6 +57,19 @@ struct LiveTwitchPagedContent<Item: Identifiable & Decodable, Content: View>: Vi
         }
       }
     }
+  }
+}
+
+struct LiveTwitchRefreshFailure: View {
+  let message: String
+
+  var body: some View {
+    Label { Text(verbatim: message) } icon: { Image(systemName: "exclamationmark.triangle") }
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("live.twitch.refresh-failed")
   }
 }
 

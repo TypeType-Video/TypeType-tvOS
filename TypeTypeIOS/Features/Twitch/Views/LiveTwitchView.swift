@@ -4,6 +4,8 @@ struct LiveTwitchView: View {
   let service: LiveTwitchServiceProtocol
   @StateObject private var games: LiveTwitchPagedList<LiveTwitchGame>
   @StateObject private var streams: LiveTwitchPagedList<LiveTwitchStream>
+  @StateObject private var followed = LiveTwitchFollowedModel()
+  @Environment(\.liveTwitchAccount) private var account
   @State private var path = NavigationPath()
   @State private var query = ""
   @State private var submittedQuery = ""
@@ -44,7 +46,8 @@ struct LiveTwitchView: View {
       .refreshable {
         async let categories: Void = games.reload()
         async let lives: Void = streams.reload()
-        _ = await (categories, lives)
+        async let follows: Void = reloadFollowed()
+        _ = await (categories, lives, follows)
       }
       .navigationDestination(for: LiveTwitchRoute.self) { route in
         LiveTwitchDestination(route: route, service: service)
@@ -52,7 +55,7 @@ struct LiveTwitchView: View {
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
       }
-      .onChange(of: languages) { _, _ in Task { await streams.reload() } }
+      .onChange(of: languages) { _, _ in Task { await streams.restart() } }
       .task {
         async let categories: Void = games.prepare()
         async let lives: Void = streams.prepare()
@@ -62,9 +65,13 @@ struct LiveTwitchView: View {
     }
   }
 
+  private func reloadFollowed() async {
+    if let account { await followed.load(account) }
+  }
+
   private var home: some View {
     VStack(alignment: .leading, spacing: 28) {
-      LiveTwitchFollowedSections()
+      LiveTwitchFollowedSections(model: followed)
       if !games.items.isEmpty {
         VStack(alignment: .leading, spacing: 12) {
           Text("Categories").liveSectionHeader()
@@ -139,7 +146,7 @@ struct LiveTwitchStreamsView: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
     }
-    .onChange(of: languages) { _, _ in Task { await list.reload() } }
+    .onChange(of: languages) { _, _ in Task { await list.restart() } }
     .refreshable { await list.reload() }
     .task { await list.prepare() }
   }

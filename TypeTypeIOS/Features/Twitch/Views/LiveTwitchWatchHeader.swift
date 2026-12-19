@@ -7,6 +7,7 @@ struct LiveTwitchWatchHeader: View {
   let video: LiveVideoItem
   let dependencies: AppDependencies
   var offersQueue = false
+  let linkVisits: Int
   let onChannel: () -> Void
   let onLink: (() -> Void)?
   @StateObject private var follow = LiveTwitchFollowModel()
@@ -45,7 +46,7 @@ struct LiveTwitchWatchHeader: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .task(id: login) {
+    .task(id: "\(login ?? "")|\(linkVisits)") {
       if let login, let account { await follow.load(login: login, account: account) }
     }
   }

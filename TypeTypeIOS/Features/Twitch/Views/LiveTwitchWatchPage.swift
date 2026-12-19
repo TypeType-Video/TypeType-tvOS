@@ -11,6 +11,8 @@ struct LiveTwitchWatchPage: View {
   let onChannel: () -> Void
   let onOpenURL: (URL) -> Void
   @State private var linksAccount = false
+  // Counts the closings of the link sheet: the follow button then reads the account again.
+  @State private var linkVisits = 0
 
   var body: some View {
     Group {
@@ -21,7 +23,8 @@ struct LiveTwitchWatchPage: View {
             ScrollView {
               VStack(alignment: .leading, spacing: 0) {
                 LiveTwitchWatchHeader(
-                  controller: controller, video: video, dependencies: dependencies, onChannel: onChannel, onLink: link
+                  controller: controller, video: video, dependencies: dependencies, linkVisits: linkVisits,
+                  onChannel: onChannel, onLink: link
                 )
                 LiveTwitchWatchInfos(controller: controller, video: video, dependencies: dependencies)
               }
@@ -37,7 +40,7 @@ struct LiveTwitchWatchPage: View {
           playerSpace
           LiveTwitchWatchHeader(
             controller: controller, video: video, dependencies: dependencies, offersQueue: hasChat,
-            onChannel: onChannel, onLink: link
+            linkVisits: linkVisits, onChannel: onChannel, onLink: link
           )
           if hasChat {
             Divider()
@@ -51,7 +54,7 @@ struct LiveTwitchWatchPage: View {
       }
     }
     .environment(\.liveTwitchAccount, signedIn ? dependencies.twitchAccountService : nil)
-    .sheet(isPresented: $linksAccount) {
+    .sheet(isPresented: $linksAccount, onDismiss: { linkVisits += 1 }) {
       if let service = dependencies.twitchAccountService {
         NavigationStack {
           LiveTwitchLinkPage(service: service)

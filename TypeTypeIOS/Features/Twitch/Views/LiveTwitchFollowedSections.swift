@@ -1,39 +1,44 @@
 import SwiftUI
 
 struct LiveTwitchFollowedSections: View {
+  @ObservedObject var model: LiveTwitchFollowedModel
   @Environment(\.liveTwitchAccount) private var account
   @Environment(\.liveTwitchPlay) private var play
-  @State private var status: LiveTwitchAccountStatus?
-  @State private var live: [LiveTwitchStream] = []
-  @State private var videos: [LiveTwitchVideo] = []
-  @State private var channels: [LiveTwitchUser] = []
-  @State private var rejected = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 28) {
-      if rejected {
+      if let failure = model.failure, let account {
+        if model.isEmpty {
+          LiveTwitchMessage(text: Text(verbatim: failure), systemImage: "exclamationmark.triangle") {
+            Task { await model.load(account) }
+          }
+        } else {
+          LiveTwitchRefreshFailure(message: failure)
+        }
+      }
+      if model.needsRelink {
         LiveTwitchLinkCard(
           title: "Link your Twitch account again",
           message: "Twitch no longer accepts the linked account. Link it again in Linked accounts.",
           systemImage: "exclamationmark.triangle.fill", tint: .orange
         )
         .accessibilityIdentifier("live.twitch.relink")
-      } else if status?.linked == true {
-        if !live.isEmpty {
+      } else if model.linked == true {
+        if !model.live.isEmpty {
           section("Live from channels you follow") {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], spacing: 22) {
-              ForEach(live) { stream in
+              ForEach(model.live) { stream in
                 Button { play(LiveTwitchPlayback.item(live: stream)) } label: { LiveTwitchStreamCard(stream: stream) }
                   .buttonStyle(.plain)
               }
             }
           }
         }
-        if !videos.isEmpty {
+        if !model.videos.isEmpty {
           section("Past broadcasts from channels you follow") {
             ScrollView(.horizontal, showsIndicators: false) {
               LazyHStack(alignment: .top, spacing: 14) {
-                ForEach(videos) { video in
+                ForEach(model.videos) { video in
                   Button { play(LiveTwitchPlayback.item(video: video)) } label: {
                     VStack(alignment: .leading, spacing: 6) {
                       LiveTwitchThumbnail(url: video.previewURL) { EmptyView() } trailing: {
@@ -51,11 +56,11 @@ struct LiveTwitchFollowedSections: View {
             }
           }
         }
-        if !channels.isEmpty {
+        if !model.channels.isEmpty {
           section("Channels you follow") {
             ScrollView(.horizontal, showsIndicators: false) {
               LazyHStack(spacing: 16) {
-                ForEach(channels, id: \.login) { user in
+                ForEach(model.channels, id: \.login) { user in
                   NavigationLink(value: LiveTwitchRoute.channel(user.login)) {
                     VStack(spacing: 6) {
                       LiveTwitchAvatar(url: user.avatarURL, size: 64)
@@ -69,7 +74,7 @@ struct LiveTwitchFollowedSections: View {
             }
           }
         }
-      } else if status?.linked == false {
+      } else if model.linked == false {
         LiveTwitchLinkCard(
           title: "Link a Twitch account",
           message: "To chat, vote in polls and follow channels with your Twitch account."
@@ -77,7 +82,9 @@ struct LiveTwitchFollowedSections: View {
         .accessibilityIdentifier("live.twitch.link-account")
       }
     }
-    .task { await load() }
+    .task {
+      if let account { await model.load(account) }
+    }
   }
 
   private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
@@ -85,21 +92,5 @@ struct LiveTwitchFollowedSections: View {
       Text(title).liveSectionHeader()
       content()
     }
-  }
-
-  private func load() async {
-    guard let account, let current = try? await account.account() else { return }
-    status = current
-    guard current.linked else { return }
-    do {
-      live = try await account.followedLive(after: nil).items
-    } catch {
-      rejected = LiveUserError(error) == .twitchRelink
-      guard !rejected else { return }
-    }
-    async let followedVideos = try? account.followedVideos(after: nil)
-    async let followedChannels = try? account.followedChannels(after: nil)
-    videos = await followedVideos?.items ?? []
-    channels = await followedChannels?.items ?? []
   }
 }
