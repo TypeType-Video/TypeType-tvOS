@@ -132,15 +132,13 @@ extension LivePlayerView {
           LiveRemoteImage(url: poster, size: .poster)
             .opacity(0.55)
         }
-        ProgressView()
-          .controlSize(.large)
-          .tint(.white)
+        LiveReactionView(kind: .loading, height: 96)
       }
+      .accessibilityElement(children: .ignore)
       .accessibilityLabel("Preparing video")
     case let .failed(message):
       VStack(spacing: 12) {
-        Image(systemName: "exclamationmark.triangle")
-          .font(.title2)
+        LiveReactionView(kind: controller.video.requiresMembership ? .membersOnly : .error, height: 88)
         Text(message)
           .font(.footnote)
           .multilineTextAlignment(.center)

@@ -108,15 +108,6 @@ extension LivePlayerView {
     }
   }
 
-  func applySpeedRamp(translationHeight: CGFloat) {
-    guard longPressBaseRate != nil else { return }
-    let raw = 2.0 + (-translationHeight / 200.0) * 2.0
-    let stepped = (raw * 2).rounded() / 2
-    let rate = Float(min(max(stepped, 1), 4))
-    speedBoostRate = rate
-    controller.setPlaybackRate(rate)
-  }
-
   func handleHorizontalSeek(
     _ event: PlayerHorizontalSeekEvent
   ) {
@@ -149,23 +140,5 @@ extension LivePlayerView {
       UIScreen.main.brightness = brightness
       systemBrightnessBeforeSwipe = nil
     }
-  }
-
-  func beginSpeedRamp() {
-    guard !accessibleControls, !controller.isLiveStream, preferences.preferences.playerLongPressSpeedEnabled,
-      longPressBaseRate == nil, swipeAdjustment == nil, horizontalSeekPreview == nil
-    else { return }
-    LivePlayerView.logGesture("speedRamp ON")
-    longPressBaseRate = controller.playbackRate
-    speedBoostRate = 2
-    controller.setPlaybackRate(2)
-  }
-
-  func endSpeedRamp() {
-    guard let baseRate = longPressBaseRate else { return }
-    LivePlayerView.logGesture("speedRamp OFF")
-    controller.setPlaybackRate(baseRate)
-    longPressBaseRate = nil
-    speedBoostRate = nil
   }
 }
