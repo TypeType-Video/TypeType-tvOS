@@ -102,6 +102,7 @@ final class LivePlayerController: ObservableObject {
   let historyService: LiveHistoryServiceProtocol
   let watchProgress: LiveWatchProgressStore
   let appPreferences: LiveAppPreferencesStore
+  let networkQuality: LiveStartQuality
 #if os(iOS)
   let orientationLock: LiveOrientationLock
 #endif
@@ -117,6 +118,7 @@ final class LivePlayerController: ObservableObject {
   var endObservation: NSObjectProtocol?
   var timeObserver: Any?
   var didLoad = false
+  var requestedStart: TimeInterval?
   var pendingSeek: TimeInterval?
   var playbackTimeOffset: TimeInterval = 0
   var lastHistoryProgress: Int64 = -1
@@ -153,6 +155,7 @@ final class LivePlayerController: ObservableObject {
     historyService = dependencies.historyService
     watchProgress = dependencies.watchProgress
     appPreferences = dependencies.appPreferences
+    networkQuality = dependencies.startQuality
 #if os(iOS)
     orientationLock = dependencies.platform.orientationLock
 #endif

@@ -11,6 +11,7 @@ struct LiveAppPreferences: Codable, Equatable {
   var playerDoubleTapSeekEnabled = true
   var playerDoubleTapSeekSeconds = 10
   var playerPreferredCodec = "recommended"
+  var playerMobileDataQuality = "1080p"
   var playerSwipeSeekEnabled = true
   var playerSwipeBrightnessVolumeEnabled = true
   var playerLongPressSpeedEnabled = true
@@ -33,7 +34,7 @@ struct LiveAppPreferences: Codable, Equatable {
     case appearanceTheme, appearanceFont, appearanceMotion
     case playerDoubleTapSeekEnabled = "playerDoubleTapSeek"
     case playerDoubleTapSeekSeconds = "playerDoubleTapSeekSeconds"
-    case playerPreferredCodec, playerSwipeSeekEnabled
+    case playerPreferredCodec, playerMobileDataQuality, playerSwipeSeekEnabled
     case playerSwipeBrightnessVolumeEnabled
     case playerLongPressSpeedEnabled, playerAccessibleControlsEnabled
     case playerAutoplayCountdownSeconds
@@ -76,6 +77,9 @@ struct LiveAppPreferences: Codable, Equatable {
     playerPreferredCodec = try values.decodeIfPresent(
       String.self, forKey: .playerPreferredCodec
     ) ?? "recommended"
+    playerMobileDataQuality = try values.decodeIfPresent(
+      String.self, forKey: .playerMobileDataQuality
+    ) ?? "1080p"
     playerSwipeSeekEnabled = try values.decodeIfPresent(
       Bool.self, forKey: .playerSwipeSeekEnabled
     ) ?? true

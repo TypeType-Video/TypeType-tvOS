@@ -38,6 +38,7 @@ final class AppDependencies {
   var rssEnabled = false
   var twitchEnabled = false
   var recommenderEnabled = false
+  var aiLabelsEnabled = false
   let sessionActivityService: LiveSessionActivityServiceProtocol
   let adminService: LiveAdminServiceProtocol
   let adminAccessService: LiveAdminAccessServiceProtocol
@@ -90,6 +91,7 @@ final class AppDependencies {
   }()
   @MainActor
   lazy var appPreferences = LiveAppPreferencesStore()
+  @MainActor lazy var startQuality = LiveStartQuality(preferences: appPreferences, connectivity: connectivityMonitor)
   @MainActor lazy var toasts = LiveToastCenter()
   @MainActor lazy var accountPlugins = LiveAccountPluginsModel(service: accountPluginsService)
   @MainActor lazy var reactions = LiveReactionPicker()
@@ -103,7 +105,8 @@ final class AppDependencies {
       settingsService: settingsService,
       historyService: historyService,
       appPreferences: appPreferences,
-      videoCapabilities: videoCapabilities
+      videoCapabilities: videoCapabilities,
+      startQuality: startQuality
     )
   }
   @MainActor

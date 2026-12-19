@@ -10,6 +10,8 @@ final class LiveConnectivityMonitor: ObservableObject {
   }
 
   @Published private(set) var status = Status.checking
+  @Published private(set) var isMetered = false
+  @Published private(set) var isDataSaving = false
 
   private let monitor: NWPathMonitor
   private let queue = DispatchQueue(
@@ -22,8 +24,11 @@ final class LiveConnectivityMonitor: ObservableObject {
       let next: Status = path.status == .satisfied
         ? .online
         : .offline
+      let (isMetered, isDataSaving) = (path.isExpensive, path.isConstrained)
       DispatchQueue.main.async {
         self?.status = next
+        self?.isMetered = isMetered
+        self?.isDataSaving = isDataSaving
       }
     }
     monitor.start(queue: queue)

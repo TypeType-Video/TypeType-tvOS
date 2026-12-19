@@ -5,6 +5,7 @@ extension LivePlaybackPreferences {
   static func initial(
     for stream: LivePlaybackStream,
     settings: LiveSettings,
+    quality: String? = nil,
     audioOnly: Bool,
     preferredCodec: String
   ) -> LivePlaybackPreferences {
@@ -14,7 +15,7 @@ extension LivePlaybackPreferences {
       preferOriginal: settings.preferOriginalLanguage
     )
     return LivePlaybackPreferences(
-      quality: settings.defaultQuality,
+      quality: quality ?? settings.defaultQuality,
       preferredCodec: preferredCodec,
       videoItag: nil,
       videoSourceID: nil,

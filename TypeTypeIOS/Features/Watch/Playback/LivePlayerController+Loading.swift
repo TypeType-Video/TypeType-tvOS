@@ -74,7 +74,9 @@ extension LivePlayerController {
         sourceURL: video.url,
         preferences: preferences
       )
-      if let savedPositionMS, savedPositionMS > 0 {
+      if let requestedStart {
+        preparation = preparation.resuming(at: requestedStart)
+      } else if let savedPositionMS, savedPositionMS > 0 {
         preparation = preparation.resuming(
           at: TimeInterval(savedPositionMS) / 1_000
         )

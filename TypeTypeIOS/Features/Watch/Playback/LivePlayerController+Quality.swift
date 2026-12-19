@@ -3,7 +3,7 @@ import Foundation
 extension LivePlayerController {
   // The account's quality rules the start of a video; "Automatic" picked in the player lifts it.
   var startQuality: String {
-    prefersBestQuality ? "auto" : settings.defaultQuality
+    prefersBestQuality ? "auto" : networkQuality.quality(for: settings.defaultQuality)
   }
 
   var isAutomaticQuality: Bool {
