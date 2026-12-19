@@ -34,6 +34,22 @@
 			<string>%lld channels</string>
 		</dict>
 	</dict>
+	<key>Fetching videos from your %lld channels</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Fetching videos from your %lld channel</string>
+			<key>other</key>
+			<string>Fetching videos from your %lld channels</string>
+		</dict>
+	</dict>
 	<key>%lld channels turned off.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
