@@ -13,6 +13,7 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
   case data
   case privacy
   case blocked
+  case plugins
   case api
   case diagnostics
   case about
@@ -23,7 +24,7 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     [.player, .downloads],
     [.content, .algorithm, .focus, .blocked, .notifications],
     [.appearance],
-    [.privacy, .data, .rss, .api],
+    [.privacy, .data, .rss, .plugins, .api],
     [.diagnostics, .about],
   ]
 
@@ -43,6 +44,7 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .data: "Data and backups"
     case .privacy: "Privacy"
     case .blocked: "Blocked"
+    case .plugins: "Plugins"
     case .api: "API"
     case .diagnostics: "Diagnostics"
     case .about: "About"
@@ -63,6 +65,7 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .data: "Import and export your data"
     case .privacy: "Watch history and stored activity"
     case .blocked: "Hidden channels, videos and keywords"
+    case .plugins: "Plugins that work with your account"
     case .api: "Create and revoke keys for external apps."
     case .diagnostics: "Recent requests, for troubleshooting"
     case .about: "Versions and license"
@@ -83,6 +86,7 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .data: "externaldrive.fill"
     case .privacy: "hand.raised.fill"
     case .blocked: "nosign"
+    case .plugins: "puzzlepiece.extension.fill"
     case .api: "key.fill"
     case .diagnostics: "ladybug.fill"
     case .about: "info"

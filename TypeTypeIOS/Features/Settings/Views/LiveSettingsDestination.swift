@@ -51,6 +51,8 @@ struct LiveSettingsDestination: View {
         canCreateGlobal: coordinator.currentUser?.role != .user,
         hiddenVideos: dependencies.hiddenVideos
       )
+    case .plugins:
+      LiveAccountPluginsView(model: dependencies.accountPlugins)
     case .api:
       if let presence = dependencies.presenceService { LivePresenceKeysView(service: presence) }
     case .diagnostics:
@@ -91,6 +93,7 @@ extension RootCoordinator {
         case .rss: dependencies.rssEnabled && dependencies.rssFeedService != nil
         case .focus: dependencies.focusService != nil && signedIn
         case .algorithm: dependencies.recommenderEnabled && dependencies.recommenderService != nil && signedIn
+        case .plugins: signedIn && !dependencies.accountPlugins.plugins.isEmpty
         case .api: dependencies.presenceService != nil && signedIn
         default: true
         }

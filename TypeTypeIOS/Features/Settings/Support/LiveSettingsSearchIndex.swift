@@ -36,7 +36,7 @@ enum LiveSettingsSearchIndex {
   private static let onPages: [(LiveSettingsPage, [String])] = [
     (.appearance, ["Color scheme", "AMOLED black", "Font", "Motion"]),
     (.content, [
-      "Library sections", "Default landing page", "Default service", "Hide Continue watching", "Hide home recommendations",
+      "Library sections", "Default landing page", "Default service", "Services on Home", "Hide Continue watching", "Hide home recommendations",
       "Hide related videos", "Hide shorts", "Hide comments and danmaku", "Hide subscription live streams",
       "Hide members-only videos", "Hide end screens", "Enable DeArrow", "Titles", "Thumbnails",
     ]),
