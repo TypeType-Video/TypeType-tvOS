@@ -2,15 +2,18 @@ import Foundation
 @testable import TypeTypeIOS
 
 final class JSONClientStub: APIClient, @unchecked Sendable {
-  private(set) var endpoints: [APIEndpoint] = []
+  private let lock = NSLock()
+  private var sent: [APIEndpoint] = []
   private var answers: [String: (status: Int, body: String)] = [:]
 
   init(_ answers: [String: (status: Int, body: String)] = [:]) {
     self.answers = answers
   }
 
+  var endpoints: [APIEndpoint] { lock.withLock { sent } }
+
   func answer(_ path: String, status: Int = 200, _ body: String = "") {
-    answers[path] = (status, body)
+    lock.withLock { answers[path] = (status, body) }
   }
 
   var sentBody: [String: AnyHashable]? {
@@ -31,8 +34,10 @@ final class JSONClientStub: APIClient, @unchecked Sendable {
   }
 
   func requestData(_ endpoint: APIEndpoint) async throws -> Data {
-    endpoints.append(endpoint)
-    let answer = answers[endpoint.path] ?? (404, "")
+    let answer = lock.withLock {
+      sent.append(endpoint)
+      return answers[endpoint.path] ?? (404, "")
+    }
     let data = Data(answer.body.utf8)
     guard (200..<300).contains(answer.status) else {
       if let failure = LivePluginFailure(status: answer.status, data: data) { throw NetworkError.plugin(failure) }
