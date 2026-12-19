@@ -21,6 +21,7 @@ final class LiveHighResolutionFallbackTests: XCTestCase {
     let controller = LivePlayerController(video: LiveVideoItemFixture.make(), dependencies: dependencies)
     let stream = LivePlaybackFixtures.stream()
     let video = try source(itag)
+    controller.settings.disableWatchHistory = true
     controller.stream = stream
     controller.duration = 300
     controller.preparation = LivePlaybackPreparation(
