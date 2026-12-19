@@ -9,6 +9,7 @@ enum TVPalette {
   static let textMid = Color(hex24: 0xA1A1AA)
   static let textLow = Color(hex24: 0x71717A)
   static let accent = Color(hex24: 0xEF4444)
+  static let live = Color(hex24: 0xDC2626)
   static let accentSoft = Color(hex24: 0xFCA5A5)
   static let glass = Color(hex24: 0xF4F4F5).opacity(0.2)
   static let glassStrong = Color(hex24: 0xF4F4F5).opacity(0.3)

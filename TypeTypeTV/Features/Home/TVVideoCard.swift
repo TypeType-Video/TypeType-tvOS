@@ -12,6 +12,7 @@ struct TVVideoCard: View {
   @Environment(\.livePrewarm) private var prewarm
   @Environment(\.tvHomePreviews) private var homePreviews
   @Environment(\.tvFocusTarget) private var focusTarget
+  @Environment(\.tvServices) private var services
   @State private var prewarmTask: Task<Void, Never>?
 
   private func takeFocus() {
@@ -25,32 +26,7 @@ struct TVVideoCard: View {
       Button {
         if !TVVideoMenuTarget.swallowsRelease(menuOpenedAt) { onOpen() }
       } label: {
-        ZStack(alignment: .bottomLeading) {
-          TVRemoteImage(url: video.thumbnail)
-          if video.isShortFormContent {
-            Text("SHORT").font(TVType.label).foregroundStyle(TVPalette.textHigh)
-              .padding(.horizontal, 12).padding(.vertical, 6)
-              .background(TVPalette.accent, in: RoundedRectangle(cornerRadius: 8))
-              .padding(14)
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          }
-          if video.duration > 0 {
-            Text(verbatim: LiveVideoMetadataFormatter.duration(video.duration))
-              .font(TVType.label)
-              .padding(.horizontal, 12)
-              .padding(.vertical, 6)
-              .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8))
-              .padding(14)
-              .frame(maxWidth: .infinity, alignment: .trailing)
-          }
-          if let progress, progress > 0 {
-            GeometryReader { proxy in
-              Rectangle().fill(TVPalette.accent).frame(width: proxy.size.width * min(progress, 1), height: 6)
-            }
-            .frame(height: 6)
-          }
-        }
-        .frame(width: width, height: width * 9 / 16)
+        TVCardThumbnail(video: video, progress: progress, width: width)
       }
       .buttonStyle(.card)
       .focused(externalFocus ?? $focused)
@@ -61,7 +37,7 @@ struct TVVideoCard: View {
       .onChange(of: focused) { _, value in onFocus(value) }
       .onChange(of: isFocused) { _, value in schedulePrewarm(value) }
       .onDisappear { prewarmTask?.cancel() }
-      .accessibilityLabel(Text(verbatim: "\(video.title), \(video.uploaderName)"))
+      .accessibilityLabel(Text(verbatim: video.cardDescription(services)))
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: video.title)
           .font(TVType.title)
