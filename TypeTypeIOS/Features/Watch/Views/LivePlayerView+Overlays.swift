@@ -132,10 +132,13 @@ extension LivePlayerView {
           LiveRemoteImage(url: poster, size: .poster)
             .opacity(0.55)
         }
-        LiveReactionView(kind: .loading, height: 96)
+        VStack(spacing: 8) {
+          LiveReactionView(kind: .loading, height: controller.providerBlock == nil ? 96 : 64)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Preparing video")
+          if let notice = controller.providerBlock { LiveProviderBlockNoticeView(notice: notice) }
+        }
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Preparing video")
     case let .failed(message):
       VStack(spacing: 12) {
         LiveReactionView(kind: controller.video.requiresMembership ? .membersOnly : .error, height: 88)

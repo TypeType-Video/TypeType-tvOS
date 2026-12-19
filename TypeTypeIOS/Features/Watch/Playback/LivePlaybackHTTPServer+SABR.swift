@@ -8,7 +8,8 @@ extension LivePlaybackHTTPServer {
       maintenanceFailureHandler: { [weak self] error in
         guard let self else { return }
         self.sabrFailureHandler?(error)
-      }
+      },
+      providerBlockHandler: providerBlockHandler
     )
     sabrSession = session
     let snapshot = try await session.start()

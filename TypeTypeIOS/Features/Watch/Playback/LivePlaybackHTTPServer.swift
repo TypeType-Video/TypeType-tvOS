@@ -13,6 +13,7 @@ final class LivePlaybackHTTPServer: @unchecked Sendable {
   ) -> Void
 
   typealias SABRFailureHandler = @Sendable (Error) -> Void
+  typealias ProviderBlockHandler = @Sendable (LiveProviderBlock?) -> Void
 
   struct Resource: Sendable {
     let data: Data
@@ -48,6 +49,7 @@ final class LivePlaybackHTTPServer: @unchecked Sendable {
   let preferredSubtitleLanguage: String
   let providerFailureHandler: ProviderFailureHandler?
   let sabrFailureHandler: SABRFailureHandler?
+  let providerBlockHandler: ProviderBlockHandler?
   let queue = DispatchQueue(
     label: "dev.typetype.ios.live-playback-http",
     qos: .userInitiated
@@ -79,7 +81,8 @@ final class LivePlaybackHTTPServer: @unchecked Sendable {
     preferredSubtitleLanguage: String,
     host: String = LivePlaybackHTTPServer.loopbackHost,
     providerFailureHandler: ProviderFailureHandler? = nil,
-    sabrFailureHandler: SABRFailureHandler? = nil
+    sabrFailureHandler: SABRFailureHandler? = nil,
+    providerBlockHandler: ProviderBlockHandler? = nil
   ) {
     self.service = service
     self.preparation = preparation
@@ -87,6 +90,7 @@ final class LivePlaybackHTTPServer: @unchecked Sendable {
     self.preferredSubtitleLanguage = preferredSubtitleLanguage
     self.providerFailureHandler = providerFailureHandler
     self.sabrFailureHandler = sabrFailureHandler
+    self.providerBlockHandler = providerBlockHandler
     cache.totalCostLimit = 128 * 1_024 * 1_024
   }
 

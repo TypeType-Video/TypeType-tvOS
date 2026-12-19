@@ -49,6 +49,7 @@ final class LivePlayerController: ObservableObject {
   var loadGeneration = 0
   var startupWatchdog: Task<Void, Never>?
   var startupRetryUsed = false
+  @Published var providerBlock: LiveProviderBlockNotice?
   var sabrOfflineRetries = 0
   @Published var isLoadingFullMetadata = false
   @Published var position: TimeInterval = 0

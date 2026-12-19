@@ -64,7 +64,9 @@ extension URLSessionAPIClient {
 
   func serverError(_ status: Int, _ data: Data) -> NetworkError {
     if let failure = LivePluginFailure(status: status, data: data) { return .plugin(failure) }
-    return .statusCode(status, errorMessage(from: data), code: errorCode(from: data))
+    let code = errorCode(from: data)
+    if let block = LiveProviderBlock(status: status, code: code, data: data) { return .providerBlocked(block) }
+    return .statusCode(status, errorMessage(from: data), code: code)
   }
 
   func errorCode(from data: Data) -> String? {

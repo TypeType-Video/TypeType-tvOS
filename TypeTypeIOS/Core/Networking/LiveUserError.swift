@@ -34,6 +34,8 @@ enum LiveUserError: Equatable {
       self = online ? .instanceUnreachable : .offline
     case .missingAccessToken:
       self = .signInAgain
+    case .providerBlocked:
+      self = .providerBlocked
     default:
       self = .other
     }
@@ -111,6 +113,7 @@ enum LiveUserError: Equatable {
 extension NetworkError {
   // A provider block lasts minutes or hours on the instance: retrying only delays the message.
   var isProviderBlock: Bool {
+    if case .providerBlocked = self { return true }
     guard case let .statusCode(status, _, code) = self else { return false }
     return LiveUserError.classify(code: code, status: status) == .providerBlocked
   }
