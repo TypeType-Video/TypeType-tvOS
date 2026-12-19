@@ -24,10 +24,7 @@ struct LivePlaybackQueueView: View {
             )
             .font(.headline)
             .lineLimit(1)
-            Text(
-              "\(coordinator.queue.currentIndex + 1) of "
-                + "\(coordinator.queue.videos.count)"
-            )
+            Text("\(coordinator.queue.currentIndex + 1) of \(coordinator.queue.videos.count)")
             .font(.caption)
             .foregroundStyle(.secondary)
           }

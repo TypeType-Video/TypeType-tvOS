@@ -8,6 +8,8 @@ final class LivePlaybackCoordinator: ObservableObject {
     case expanded
   }
 
+  static let unavailableSkipSeconds = 4
+
   typealias PlayerFactory = (
     _ video: LiveVideoItem,
     _ autoplay: Bool
@@ -16,7 +18,9 @@ final class LivePlaybackCoordinator: ObservableObject {
   @Published var currentVideo: LiveVideoItem?
   @Published var controller: LivePlayerController?
   @Published var presentation = Presentation.hidden
-  @Published var queue = LivePlaybackQueueSnapshot.empty
+  @Published var queue = LivePlaybackQueueSnapshot.empty {
+    didSet { followQueue() }
+  }
   @Published var sleepTimer = LivePlaybackSleepTimerState()
   @Published var autoplayCountdownRemaining: Int?
   @Published private(set) var pictureInPictureRestores = 0
@@ -35,6 +39,7 @@ final class LivePlaybackCoordinator: ObservableObject {
   var pendingAutoplay: LivePendingAutoplay?
   var prewarmer: LivePlaybackPrewarmer?
   var hiddenVideos: LiveHiddenVideos?
+  let queuePager = LivePlaybackQueuePager()
 
   init(
     settingsService: LiveSettingsServiceProtocol,
@@ -114,32 +119,6 @@ final class LivePlaybackCoordinator: ObservableObject {
     clearQueue()
     presentation = .expanded
     replacePlayback(with: item.watchVideo, autoplay: true, offline: item)
-  }
-
-  @discardableResult
-  func startQueue(
-    title: String,
-    videos: [LiveVideoItem],
-    shuffle: Bool
-  ) -> LiveVideoItem? {
-    adoptCurrentScopeIfNeeded()
-    var seen: Set<String> = []
-    let distinct = videos.filter {
-      isPlayable($0) && seen.insert($0.url).inserted
-    }
-    let ordered = shuffle ? distinct.shuffled() : distinct
-    guard let first = ordered.first else { return nil }
-    queue = LivePlaybackQueueSnapshot(
-      title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-      videos: ordered,
-      currentIndex: 0,
-      repeatMode: .off,
-      updatedAt: .now
-    )
-    persistQueue()
-    presentation = .expanded
-    replacePlayback(with: first, autoplay: true, opened: true)
-    return first
   }
 
   @discardableResult

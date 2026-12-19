@@ -123,6 +123,25 @@ final class LivePublicPlaylistViewModel: ObservableObject {
     }
   }
 
+  // The pages not shown yet, for a queue that starts right away and asks for them as it goes.
+  func queueSource(keeping visible: @escaping @MainActor ([LiveVideoItem]) -> [LiveVideoItem]) -> LivePlaybackQueueSource? {
+    Self.queueSource(service: service, url: playlist.url, token: nextPage, used: [], keeping: visible)
+  }
+
+  private static func queueSource(
+    service: LivePlaylistsServiceProtocol, url: String, token: String?, used: Set<String>,
+    keeping visible: @escaping @MainActor ([LiveVideoItem]) -> [LiveVideoItem]
+  ) -> LivePlaybackQueueSource? {
+    guard let token, !token.isEmpty, !used.contains(token) else { return nil }
+    return LivePlaybackQueueSource {
+      let page = try await service.publicPlaylist(url: url, nextPage: token)
+      return LivePlaybackQueuePage(
+        videos: visible(page.videos),
+        more: queueSource(service: service, url: url, token: page.nextPage, used: used.union([token]), keeping: visible)
+      )
+    }
+  }
+
   func dismissError() {
     errorMessage = nil
   }

@@ -74,10 +74,10 @@ struct LivePublicPlaylistView: View {
           isSaved: viewModel.savedID != nil,
           isPreparingPlayback: viewModel.isPreparingPlayback,
           onPlayAll: {
-            Task { await startPlayback(shuffle: false) }
+            startPlayback()
           },
           onShuffle: {
-            Task { await startPlayback(shuffle: true) }
+            Task { await startShuffled() }
           },
           onToggleSaved: {
             Task { await viewModel.toggleSaved() }
@@ -101,7 +101,7 @@ struct LivePublicPlaylistView: View {
                     guard !video.uploaderURL.isEmpty else { return }
                     selectedChannelURL = video.uploaderURL
                   },
-                  action: { selectedVideo = video }
+                  action: { startPlayback(from: video) }
                 )
                 .liveVideoQuickActions(
                   video: video,
@@ -147,14 +147,23 @@ struct LivePublicPlaylistView: View {
     )
   }
 
-  private func startPlayback(shuffle: Bool) async {
-    guard let videos = await viewModel.videosForPlayback() else {
-      return
-    }
+  private func startPlayback(from video: LiveVideoItem? = nil) {
+    let hidden = dependencies.hiddenVideos
     selectedVideo = dependencies.playbackCoordinator.startQueue(
       title: viewModel.playlist.title,
-      videos: videos,
-      shuffle: shuffle
+      videos: hidden.visible(viewModel.videos),
+      startingAt: video,
+      shuffle: false,
+      more: viewModel.queueSource(keeping: hidden.visible)
+    )
+  }
+
+  private func startShuffled() async {
+    guard let videos = await viewModel.videosForPlayback() else { return }
+    selectedVideo = dependencies.playbackCoordinator.startQueue(
+      title: viewModel.playlist.title,
+      videos: dependencies.hiddenVideos.visible(videos),
+      shuffle: true
     )
   }
 }

@@ -40,15 +40,12 @@ extension LivePlaylistDetailView {
               Text(playlist.description)
                 .foregroundStyle(.secondary)
             }
+            .liveRowBackground()
           }
           Section {
             HStack(spacing: 12) {
               Button {
-                startPlayback(
-                  title: playlist.name,
-                  videos: viewModel.videos.map(\.video),
-                  shuffle: false
-                )
+                startPlayback()
               } label: {
                 Label("Play all", systemImage: "play.fill")
                   .frame(maxWidth: .infinity)
@@ -56,11 +53,7 @@ extension LivePlaylistDetailView {
               .liveProminentButton()
 
               Button {
-                startPlayback(
-                  title: playlist.name,
-                  videos: viewModel.videos.map(\.video),
-                  shuffle: true
-                )
+                startPlayback(shuffle: true)
               } label: {
                 Label("Shuffle", systemImage: "shuffle")
                   .frame(maxWidth: .infinity)
@@ -68,12 +61,13 @@ extension LivePlaylistDetailView {
               .buttonStyle(.bordered)
             }
           }
+          .liveRowBackground()
           Section {
             ForEach(viewModel.videos) { video in
               LivePlaylistVideoRow(
                 video: video,
                 dependencies: dependencies,
-                onOpen: { selectedVideo = video.video },
+                onOpen: { startPlayback(from: video.video) },
                 onChannel: {
                   guard !video.channelURL.isEmpty else { return }
                   selectedChannelURL = video.channelURL
@@ -101,6 +95,7 @@ extension LivePlaylistDetailView {
               }
             }
           } header: { Text("\(playlist.videoCount) videos").liveSectionHeader() }
+          .liveRowBackground()
         }
           .liveThemedList()
         .refreshable { await viewModel.reload() }
@@ -115,14 +110,11 @@ extension LivePlaylistDetailView {
     )
   }
 
-  private func startPlayback(
-    title: String,
-    videos: [LiveVideoItem],
-    shuffle: Bool
-  ) {
+  private func startPlayback(from video: LiveVideoItem? = nil, shuffle: Bool = false) {
     selectedVideo = dependencies.playbackCoordinator.startQueue(
-      title: title,
-      videos: videos,
+      title: viewModel.playlist?.name ?? "",
+      videos: viewModel.videos.map(\.video),
+      startingAt: video,
       shuffle: shuffle
     )
   }

@@ -13,6 +13,7 @@ extension LivePlaybackCoordinator {
 
   func clearQueue() {
     cancelAutoplayCountdown()
+    queuePager.reset()
     queue = .empty
     if let activeScope {
       queueStore.clear(activeScope)
