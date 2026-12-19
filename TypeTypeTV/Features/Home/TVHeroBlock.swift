@@ -73,6 +73,8 @@ struct TVHeroBlock: View {
         }
       }
       .padding(.top, 16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .focusSection()
     }
     .padding(.leading, TVDimens.safeStart)
     .animation(.easeOut(duration: 0.42), value: video.canonicalID)

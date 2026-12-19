@@ -21,6 +21,7 @@ struct TVHomeServicesMenu: View {
       }
       .menuActionDismissBehavior(.disabled)
       .buttonStyle(.tvPill)
+      .accessibilityLabel(Text("Services"))
       .accessibilityHint(Text("Chooses the services Home shows on this TV."))
       .accessibilityIdentifier("tv.home.services")
     }
