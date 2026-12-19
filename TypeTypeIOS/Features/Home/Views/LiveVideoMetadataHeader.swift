@@ -14,11 +14,15 @@ struct LiveVideoMetadataHeader: View {
         withAnimation(.snappy(duration: 0.22)) { isExpanded.toggle() }
       } label: {
         VStack(alignment: .leading, spacing: 6) {
-          Text(title)
-            .font(.title2.weight(.bold))
-            .foregroundStyle(.primary)
-            .lineLimit(isExpanded ? nil : 2)
-            .multilineTextAlignment(.leading)
+          if title.isEmpty {
+            TypeTypeSkeleton(cornerRadius: 6).frame(maxWidth: 260).frame(height: 24)
+          } else {
+            Text(title)
+              .font(.title2.weight(.bold))
+              .foregroundStyle(.primary)
+              .lineLimit(isExpanded ? nil : 2)
+              .multilineTextAlignment(.leading)
+          }
           subtitle
         }
         .frame(maxWidth: .infinity, alignment: .leading)

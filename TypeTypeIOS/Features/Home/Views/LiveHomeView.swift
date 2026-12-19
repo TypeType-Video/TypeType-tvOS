@@ -5,6 +5,8 @@ struct LiveHomeView: View {
   @ObservedObject var notificationCenter: LiveNotificationCenter
   @StateObject var viewModel: LiveHomeViewModel
   @StateObject var refusals: LiveRecommendationRefusals
+  @StateObject var pageFeedback: LivePageFeedbackModel
+  @AppStorage("typetype.home.layout") var layout = LiveHomeLayout.grid
   @Environment(\.liveToasts) var toasts
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
   @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -28,6 +30,9 @@ struct LiveHomeView: View {
     )
     _refusals = StateObject(
       wrappedValue: LiveRecommendationRefusals(service: coordinator.dependencies.recommenderFeedbackService)
+    )
+    _pageFeedback = StateObject(
+      wrappedValue: LivePageFeedbackModel(service: coordinator.dependencies.recommenderFeedbackService)
     )
   }
 

@@ -3,58 +3,89 @@ import SwiftUI
 extension LiveHomeView {
   var recommendationsSection: some View {
     VStack(alignment: .leading, spacing: 14) {
-      Text(viewModel.showsTrending ? "Trending" : "Recommended")
-        .font(.headline)
+      recommendationsTitle
 
       if viewModel.isPreparing {
         preparation
       }
 
-      LazyVGrid(
-        columns: [
-          GridItem(
-            .adaptive(minimum: 330, maximum: 520),
-            spacing: 22,
-            alignment: .top
-          ),
-        ],
-        alignment: .leading,
-        spacing: 24
-      ) {
-        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
-          ForEach(hidden.visible(viewModel.videos)) { video in
-            if let refusal = refusals.state(for: video) {
-              // Drawn over an invisible copy of the card: the grid keeps its row heights and nothing jumps.
-              LiveVideoCard(video: video, deArrowStore: coordinator.dependencies.deArrowStore, action: {})
-                .environment(\.liveSettledPrefetch, nil)
-                .hidden()
-                .accessibilityHidden(true)
-                .overlay {
-                  LiveRefusedRecommendationCard(
-                    state: refusal,
-                    videoTitle: coordinator.dependencies.deArrowStore.branding(for: video).title,
-                    onExplain: { reason in Task { await explainRefusal(video, reason: reason) } },
-                    onUndo: { Task { await undoRefusal(video) } }
-                  )
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            } else {
-              recommendationCard(video)
-                .transition(.opacity)
-            }
-          }
-        }
-
-        LiveIncrementalLoadingTrigger(
-          canLoadMore: viewModel.canLoadMore,
-          isLoading: viewModel.isLoadingMore,
-          label: "Loading more recommendations",
-          identifier: "live.home.loading-more"
-        ) {
-          Task { await viewModel.loadMore() }
+      LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+        let videos = hidden.visible(viewModel.videos)
+        if viewModel.offersCategories, layout == .categories {
+          LiveRecommendationShelves(shelves: viewModel.shelves(of: videos), content: recommendation)
+        } else {
+          grid(videos)
         }
       }
-      .animation(.smooth(duration: 0.25), value: refusals.states)
+
+      LiveIncrementalLoadingTrigger(
+        canLoadMore: viewModel.canLoadMore,
+        isLoading: viewModel.isLoadingMore,
+        label: "Loading more recommendations",
+        identifier: "live.home.loading-more"
+      ) {
+        Task { await viewModel.loadMore() }
+      }
+
+      if viewModel.offersNotInterested, pageFeedback.isAvailable, !viewModel.canLoadMore, !viewModel.videos.isEmpty {
+        LivePageFeedbackRow(model: pageFeedback)
+      }
+    }
+    .animation(.smooth(duration: 0.25), value: refusals.states)
+  }
+
+  private var recommendationsTitle: some View {
+    HStack {
+      Text(viewModel.showsTrending ? "Trending" : "Recommended")
+        .font(.headline)
+      Spacer()
+      if viewModel.offersCategories {
+        Menu {
+          Picker("Home page layout", selection: $layout) {
+            ForEach(LiveHomeLayout.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+          }
+        } label: {
+          Image(systemName: layout.symbol)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Home page layout")
+        .accessibilityValue(Text(layout.title))
+        .accessibilityIdentifier("live.home.layout")
+      }
+    }
+  }
+
+  private func grid(_ videos: [LiveVideoItem]) -> some View {
+    LazyVGrid(
+      columns: [GridItem(.adaptive(minimum: 330, maximum: 520), spacing: 22, alignment: .top)],
+      alignment: .leading,
+      spacing: 24
+    ) {
+      ForEach(videos) { recommendation($0) }
+    }
+  }
+
+  @ViewBuilder
+  private func recommendation(_ video: LiveVideoItem) -> some View {
+    if let refusal = refusals.state(for: video) {
+      // Drawn over an invisible copy of the card: the grid keeps its row heights and nothing jumps.
+      LiveVideoCard(video: video, deArrowStore: coordinator.dependencies.deArrowStore, action: {})
+        .environment(\.liveSettledPrefetch, nil)
+        .hidden()
+        .accessibilityHidden(true)
+        .overlay {
+          LiveRefusedRecommendationCard(
+            state: refusal,
+            videoTitle: coordinator.dependencies.deArrowStore.branding(for: video).title,
+            onExplain: { reason in Task { await explainRefusal(video, reason: reason) } },
+            onUndo: { Task { await undoRefusal(video) } }
+          )
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+    } else {
+      recommendationCard(video)
+        .transition(.opacity)
     }
   }
 
