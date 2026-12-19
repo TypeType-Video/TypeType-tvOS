@@ -1176,6 +1176,7 @@
 "Comments on the video are hidden. Press to show them." = "Commentaires sur la vidéo masqués. Appuyez pour les afficher.";
 "Playback statistics" = "Statistiques de lecture";
 "Buffer" = "Tampon";
+"Dropped" = "Perdues";
 "Subtitle style" = "Style des sous-titres";
 "Text color" = "Couleur du texte";
 "Background" = "Fond";

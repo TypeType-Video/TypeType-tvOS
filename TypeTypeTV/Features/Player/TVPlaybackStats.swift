@@ -1,13 +1,18 @@
 import AVFoundation
 import SwiftUI
+import TypeTypePlayerKit
 
 struct TVPlaybackStats: View {
   @ObservedObject var controller: LivePlayerController
   @State private var buffer: TimeInterval = 0
+  @State private var report: VideoPlaybackReport?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       line("Video", video)
+      if let report, report.usesDecoder {
+        line("Dropped", "\(report.droppedFrames + report.failedFrames) / \(report.shownFrames)\(report.isHDR ? "  HDR" : "")")
+      }
       line("Audio", audio)
       line("Buffer", String(format: "%.1f s", buffer))
       line("Speed", "\(controller.playbackRate.formatted())x")
@@ -20,8 +25,10 @@ struct TVPlaybackStats: View {
       while !Task.isCancelled {
         if let native = controller.nativePlayback {
           buffer = await native.player.bufferedAhead()
+          report = await native.player.videoReport()
         } else {
           buffer = Self.bufferedAhead(controller.player)
+          report = nil
         }
         guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
       }

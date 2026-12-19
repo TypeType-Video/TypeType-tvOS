@@ -1176,6 +1176,7 @@
 "Comments on the video are hidden. Press to show them." = "Comments on the video are hidden. Press to show them.";
 "Playback statistics" = "Playback statistics";
 "Buffer" = "Buffer";
+"Dropped" = "Dropped";
 "Subtitle style" = "Subtitle style";
 "Text color" = "Text color";
 "Background" = "Background";
