@@ -178,5 +178,69 @@
 			<string>%lld nouvelles vidéos</string>
 		</dict>
 	</dict>
+	<key>%@, %lld videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@, %2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld vidéo</string>
+			<key>other</key>
+			<string>%lld vidéos</string>
+		</dict>
+	</dict>
+	<key>%lld videos found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld vidéo trouvée</string>
+			<key>other</key>
+			<string>%lld vidéos trouvées</string>
+		</dict>
+	</dict>
+	<key>%lld videos set aside</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld vidéo écartée</string>
+			<key>other</key>
+			<string>%lld vidéos écartées</string>
+		</dict>
+	</dict>
+	<key>%lld videos shown</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld vidéo affichée</string>
+			<key>other</key>
+			<string>%lld vidéos affichées</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
