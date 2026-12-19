@@ -55,6 +55,59 @@ private final class FailingClient: APIClient, @unchecked Sendable {
 }
 
 @MainActor
+final class LiveTwitchChannelViewModelTests: XCTestCase {
+  func testACancelledPageStillLoadsTheChannel() async {
+    let client = ChannelClient()
+    let model = LiveTwitchChannelViewModel(login: "artist", service: LiveTwitchService(apiClient: client))
+
+    let page = Task { await model.load() }
+    page.cancel()
+    await page.value
+
+    XCTAssertEqual(model.title, "Artist")
+  }
+
+  func testAFailedRefreshKeepsTheChannelAndSaysWhy() async {
+    let client = ChannelClient()
+    let model = LiveTwitchChannelViewModel(login: "artist", service: LiveTwitchService(apiClient: client))
+    await model.load()
+    client.fails = true
+
+    await model.load()
+    XCTAssertEqual(model.title, "Artist")
+    XCTAssertNotNil(model.refreshFailure)
+
+    client.fails = false
+    await model.load()
+    XCTAssertNil(model.refreshFailure)
+  }
+
+  func testReadingTheFollowStateRetriesAPassingFailure() async {
+    let client = ChannelClient()
+    _ = try? await LiveTwitchAccountService(apiClient: client).follow(login: "artist")
+
+    XCTAssertEqual(client.endpoint?.method, .get)
+    XCTAssertEqual(client.endpoint?.retriesTransientFailures, true)
+  }
+}
+
+private final class ChannelClient: APIClient, @unchecked Sendable {
+  var fails = false
+  private(set) var endpoint: APIEndpoint?
+
+  func request<T: Decodable>(_ endpoint: APIEndpoint, as type: T.Type) async throws -> T {
+    self.endpoint = endpoint
+    try await Task.sleep(for: .milliseconds(20))
+    if fails { throw NetworkError.statusCode(503, nil) }
+    let body = #"{"id":"1","login":"artist","displayName":"Artist","avatarUrl":"","followers":3,"partner":false}"#
+    return try JSONDecoder().decode(T.self, from: Data(body.utf8))
+  }
+
+  func request(_ endpoint: APIEndpoint) async throws {}
+  func requestData(_ endpoint: APIEndpoint) async throws -> Data { Data() }
+}
+
+@MainActor
 final class LiveTwitchFollowModelTests: XCTestCase {
   func testAFailedFollowLookupOffersARetryThatCanSucceed() async throws {
     let service = LinkService(polls: [], linked: true)
@@ -69,12 +122,83 @@ final class LiveTwitchFollowModelTests: XCTestCase {
     XCTAssertFalse(model.lookupFailed)
     XCTAssertEqual(model.state?.following, true)
   }
+
+  func testAFailedAccountLookupAlsoOffersARetry() async throws {
+    let service = LinkService(polls: [], linked: true)
+    service.accountError = NetworkError.statusCode(503, nil)
+    let model = LiveTwitchFollowModel()
+
+    await model.load(login: "artist", account: service)
+    XCTAssertTrue(model.lookupFailed)
+    XCTAssertFalse(model.checking)
+
+    service.accountError = nil
+    service.followAnswer = try Self.following()
+    await model.load(login: "artist", account: service)
+    XCTAssertEqual(model.state?.following, true)
+  }
+
+  func testARejectedTwitchAccountAsksForALinkInsteadOfARetry() async {
+    let service = LinkService(polls: [], linked: true)
+    service.accountError = NetworkError.statusCode(401, nil, code: "twitch_token_rejected")
+    let model = LiveTwitchFollowModel()
+
+    await model.load(login: "artist", account: service)
+
+    XCTAssertTrue(model.needsRelink)
+  }
+
+  func testACancelledPageStillLearnsTheFollowState() async throws {
+    let service = LinkService(polls: [], linked: true)
+    service.followAnswer = try Self.following()
+    service.delay = .milliseconds(100)
+    let model = LiveTwitchFollowModel()
+
+    let page = Task { await model.load(login: "artist", account: service) }
+    page.cancel()
+    await page.value
+
+    XCTAssertEqual(model.state?.following, true)
+    XCTAssertFalse(model.checking)
+  }
+
+  func testAFailedRefreshKeepsTheStateButAnotherChannelForgetsIt() async throws {
+    let service = LinkService(polls: [], linked: true)
+    service.followAnswer = try Self.following()
+    let model = LiveTwitchFollowModel()
+    await model.load(login: "artist", account: service)
+    service.followAnswer = nil
+
+    await model.load(login: "artist", account: service)
+    XCTAssertEqual(model.state?.following, true)
+
+    await model.load(login: "other", account: service)
+    XCTAssertNil(model.state)
+    XCTAssertTrue(model.lookupFailed)
+  }
+
+  func testTheFollowedListsSayWhyTheyAreMissing() async {
+    let service = LinkService(polls: [], linked: true)
+    let model = LiveTwitchFollowedModel()
+    service.accountError = NetworkError.statusCode(503, nil)
+
+    await model.load(service)
+
+    XCTAssertNotNil(model.failure)
+    XCTAssertNil(model.linked)
+  }
+
+  private static func following() throws -> LiveTwitchFollowState {
+    try JSONDecoder().decode(LiveTwitchFollowState.self, from: Data(#"{"channelId":"1","following":true}"#.utf8))
+  }
 }
 
 private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Sendable {
   private var polls: [LiveTwitchDevicePoll.Status]
   private let linked: Bool
   var followAnswer: LiveTwitchFollowState?
+  var accountError: Error?
+  var delay: Duration = .zero
 
   init(polls: [LiveTwitchDevicePoll.Status], linked: Bool = false) {
     self.polls = polls
@@ -82,7 +206,9 @@ private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Se
   }
 
   func account() async throws -> LiveTwitchAccountStatus {
-    LiveTwitchAccountStatus(linked: linked, login: nil, displayName: nil, avatarURL: nil)
+    try await Task.sleep(for: delay)
+    if let accountError { throw accountError }
+    return LiveTwitchAccountStatus(linked: linked, login: nil, displayName: nil, avatarURL: nil)
   }
   func startLink() async throws -> LiveTwitchDeviceCode {
     LiveTwitchDeviceCode(deviceCode: "device", userCode: "ABCD-EFGH", verificationURI: "https://www.twitch.tv/activate", interval: 5, expiresIn: 600)

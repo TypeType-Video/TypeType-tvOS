@@ -128,6 +128,25 @@ final class LiveTwitchPagedListTests: XCTestCase {
     XCTAssertEqual(list.items.map(\.id), ["a"])
   }
 
+  func testAFailedRefreshKeepsTheItemsAndSaysWhy() async {
+    var fails = false
+    let list = LiveTwitchPagedList<Item> { _ in
+      if fails { throw NetworkError.statusCode(503, nil) }
+      return LiveTwitchPage(items: [Item(id: "a")], cursor: nil, hasMore: false)
+    }
+    await list.prepare()
+    fails = true
+
+    await list.reload()
+    XCTAssertEqual(list.state, .loaded)
+    XCTAssertEqual(list.items.map(\.id), ["a"])
+    XCTAssertNotNil(list.refreshFailure)
+
+    await list.restart()
+    XCTAssertEqual(list.items.map(\.id), [])
+    guard case .failed = list.state else { return XCTFail("Expected a failure, got \(list.state)") }
+  }
+
   private struct Item: Identifiable, Decodable {
     let id: String
   }

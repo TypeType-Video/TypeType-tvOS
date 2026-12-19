@@ -14,7 +14,11 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
   @Published private(set) var isLoadingMore = false
   @Published private(set) var moreFailed = false
 
-  private var load: (String?) async throws -> LiveTwitchPage<Item>
+  // Why the items on screen could not be refreshed.
+  @Published private(set) var refreshFailure: String?
+  @Published private(set) var isReloading = false
+
+  private let load: (String?) async throws -> LiveTwitchPage<Item>
   private var cursor: String?
   private var hasMore = false
   private var generation = 0
@@ -23,15 +27,16 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
     self.load = load
   }
 
-  var canLoadMore: Bool { hasMore && cursor != nil && state == .loaded }
+  var canLoadMore: Bool { hasMore && cursor != nil && state == .loaded && !isReloading }
 
   func prepare() async {
     guard state == .idle else { return }
     await reload()
   }
 
-  func replace(load: @escaping (String?) async throws -> LiveTwitchPage<Item>) async {
-    self.load = load
+  // For another question, such as a new language: the previous answer must not stay on screen.
+  func restart() async {
+    items = []
     await reload()
   }
 
@@ -44,9 +49,10 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
   private func performReload() async {
     generation += 1
     let current = generation
-    let shown = items
-    state = .loading
+    isReloading = true
+    refreshFailure = nil
     moreFailed = false
+    if items.isEmpty { state = .loading }
     do {
       let page = try await load(nil)
       guard current == generation else { return }
@@ -54,13 +60,12 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
       cursor = page.cursor
       hasMore = page.hasMore
       state = .loaded
-    } catch is CancellationError {
-      guard current == generation else { return }
-      state = shown.isEmpty ? .idle : .loaded
     } catch {
       guard current == generation else { return }
-      state = .failed(LiveTwitchFailure.message(for: error))
+      let message = LiveTwitchFailure.message(for: error)
+      if items.isEmpty { state = .failed(message) } else { refreshFailure = message }
     }
+    isReloading = false
   }
 
   func loadMore() async {

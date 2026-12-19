@@ -8,11 +8,12 @@ final class LiveTwitchLiveAlertsModel: ObservableObject {
   @Published private(set) var failed = false
 
   func load(_ account: LiveTwitchAccountServiceProtocol) async {
-    guard let status = try? await account.account(), status.linked else {
-      alerts = nil
-      return
+    do {
+      alerts = try await account.account().linked ? try await account.liveAlerts() : nil
+    } catch {
+      // What was read before stays: a bell that vanishes on a slow answer looks like a lost setting.
+      AppLogger.app.failure("Reading the Twitch live alerts", error)
     }
-    alerts = try? await account.liveAlerts()
   }
 
   func setEnabled(_ enabled: Bool, account: LiveTwitchAccountServiceProtocol) async {

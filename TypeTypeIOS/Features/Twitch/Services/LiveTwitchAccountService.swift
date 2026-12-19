@@ -119,6 +119,6 @@ struct LiveTwitchAccountService: LiveTwitchAccountServiceProtocol {
       items.append(URLQueryItem(name: "first", value: String(LiveTwitchService.pageSize)))
       if let after, !after.isEmpty { items.append(URLQueryItem(name: "after", value: after)) }
     }
-    return APIEndpoint(path: path, method: method, queryItems: items, body: body, requiresAuth: true, retriesTransientFailures: false)
+    return APIEndpoint(path: path, method: method, queryItems: items, body: body, requiresAuth: true)
   }
 }

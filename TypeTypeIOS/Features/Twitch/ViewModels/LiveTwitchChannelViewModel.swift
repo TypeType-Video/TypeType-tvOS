@@ -10,6 +10,8 @@ final class LiveTwitchChannelViewModel: ObservableObject {
   }
 
   @Published private(set) var state = State.loading
+  // Why the channel on screen could not be refreshed.
+  @Published private(set) var refreshFailure: String?
   private let login: String
   private let service: LiveTwitchServiceProtocol
   private var generation = 0
@@ -24,19 +26,30 @@ final class LiveTwitchChannelViewModel: ObservableObject {
     return channel.user.name
   }
 
+  // In a task of its own, as for the lists: a cancelled pull to refresh would leave the page on its spinner.
   func load() async {
     generation += 1
     let current = generation
+    refreshFailure = nil
     if case .loaded = state {} else { state = .loading }
+    await Task { await performLoad(current) }.value
+  }
+
+  private func performLoad(_ current: Int) async {
     do {
       let channel = try await service.channel(login: login)
       guard current == generation else { return }
       state = .loaded(channel)
-    } catch is CancellationError {
-      return
     } catch {
       guard current == generation else { return }
-      state = LiveUserError(error) == .contentUnavailable ? .notFound : .failed(LiveTwitchFailure.message(for: error))
+      let message = LiveTwitchFailure.message(for: error)
+      if LiveUserError(error) == .contentUnavailable {
+        state = .notFound
+      } else if case .loaded = state {
+        refreshFailure = message
+      } else {
+        state = .failed(message)
+      }
     }
   }
 }
