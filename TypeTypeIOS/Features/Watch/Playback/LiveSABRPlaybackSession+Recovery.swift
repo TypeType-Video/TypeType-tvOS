@@ -38,6 +38,8 @@ extension LiveSABRPlaybackSession {
   private func lowerVideoItag(
     from response: LiveSABRWindowResponse
   ) -> Int? {
+    // The player cannot go from one container to the other midway: it starts over in H.264 instead.
+    guard preparation.video?.isHighResolution != true else { return nil }
     let originalHeight = preparation.video?.height ?? Int.max
     let supported = preparation.stream.allVideoSources.filter {
       $0.isSABR && $0.isAppleH264 && $0.itag > 0

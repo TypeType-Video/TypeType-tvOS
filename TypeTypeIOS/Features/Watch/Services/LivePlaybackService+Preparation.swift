@@ -42,6 +42,8 @@ extension LivePlaybackService {
       if audios.isEmpty {
         audios = stream.audioStreams.filter { $0.isSABR && $0.itag > 0 }
       }
+    } else if preferences.allowsHighResolution, !stream.isLive {
+      videos += highResolutionVideos(in: stream, preferences: preferences)
     }
     let video = selectVideo(
       from: videos,

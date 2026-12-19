@@ -4,11 +4,17 @@ import Foundation
 enum LiveSABRPendingResource {
   static let pollLimit = 120
 
-  static func load(_ url: URL, service: LivePlaybackServiceProtocol) async throws -> Data {
+  static func load(
+    _ url: URL,
+    service: LivePlaybackServiceProtocol,
+    throughput: LiveThroughput? = nil
+  ) async throws -> Data {
     for attempt in 0..<pollLimit {
       try Task.checkCancellation()
+      let start = Date()
       let data = try await service.resourceData(for: url)
       guard let retryAfter = retryDelay(for: data, upstreamURL: url) else {
+        throughput?.note(bytes: data.count, seconds: Date().timeIntervalSince(start))
         return data
       }
       guard attempt + 1 < pollLimit else { break }

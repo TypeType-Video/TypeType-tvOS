@@ -23,7 +23,7 @@ extension LivePlaybackService {
       sources,
       preferredCodec: preferredCodec
     )
-    let codecOrdered = codecCandidates.isEmpty ? sources : codecCandidates
+    let codecOrdered = codecCandidates.contains { $0.effectiveHeight <= target ?? .max } ? codecCandidates : sources
     let ordered = codecOrdered.sorted {
       if $0.effectiveHeight != $1.effectiveHeight { return $0.effectiveHeight < $1.effectiveHeight }
       let lhsRank = Self.codecEfficiencyRank($0.codec)
@@ -70,6 +70,17 @@ extension LivePlaybackService {
         codecs: LiveProviderHLSVariants.codecs(video: source.codec, audio: audio.codec)
       )
     }
+  }
+
+  func highResolutionVideos(
+    in stream: LivePlaybackStream,
+    preferences: LivePlaybackPreferences
+  ) -> [LivePlaybackVideoSource] {
+    let sources = videoCapabilities.highResolutionSources(in: stream.allVideoSources)
+    let isPicked = preferences.videoItag != nil || preferences.videoSourceID != nil
+    if isPicked { return sources }
+    if let target = qualityHeight(preferences.quality) { return sources.filter { $0.tier <= target } }
+    return sources.filter(videoCapabilities.suitsAutomaticChoice)
   }
 
   static func codecEfficiencyRank(_ codec: String?) -> Int {

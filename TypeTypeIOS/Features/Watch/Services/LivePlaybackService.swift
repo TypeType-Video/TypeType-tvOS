@@ -75,15 +75,18 @@ final class LivePlaybackService: LivePlaybackServiceProtocol {
   let apiClient: APIClient
   let serverURLProvider: () -> URL?
   let pacing: LivePacing
+  let videoCapabilities: LiveVideoCapabilities
 
   init(
     apiClient: APIClient,
     serverURLProvider: @escaping () -> URL?,
-    pacing: LivePacing = .realTime
+    pacing: LivePacing = .realTime,
+    videoCapabilities: LiveVideoCapabilities = LiveVideoCapabilities()
   ) {
     self.apiClient = apiClient
     self.serverURLProvider = serverURLProvider
     self.pacing = pacing
+    self.videoCapabilities = videoCapabilities
   }
 
   let streamCache = LiveStreamMetadataCache()

@@ -6,6 +6,7 @@ final class LivePlaybackPrewarmer {
   private let settingsService: LiveSettingsServiceProtocol
   private let historyService: LiveHistoryServiceProtocol
   private let appPreferences: LiveAppPreferencesStore
+  private let videoCapabilities: LiveVideoCapabilities?
   private var prewarmedAt: [String: ContinuousClock.Instant] = [:]
   // The video already loaded in the player: preparing it again would only open a session nobody takes.
   var currentVideoURL: (() -> String?)?
@@ -19,12 +20,14 @@ final class LivePlaybackPrewarmer {
     service: LivePlaybackServiceProtocol,
     settingsService: LiveSettingsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
-    appPreferences: LiveAppPreferencesStore
+    appPreferences: LiveAppPreferencesStore,
+    videoCapabilities: LiveVideoCapabilities? = nil
   ) {
     self.service = service
     self.settingsService = settingsService
     self.historyService = historyService
     self.appPreferences = appPreferences
+    self.videoCapabilities = videoCapabilities
   }
 
   // The instance keeps a prewarmed session for 60 s: asking again inside that window only opens a second one.
@@ -42,6 +45,7 @@ final class LivePlaybackPrewarmer {
     let historyService = historyService
     let appPreferences = appPreferences.preferences
     service.preconnectMedia()
+    videoCapabilities?.refreshDisplay()
     Task(priority: .userInitiated) {
       async let streamRequest = service.playbackStream(for: url)
       async let settingsRequest = settingsService.settings()

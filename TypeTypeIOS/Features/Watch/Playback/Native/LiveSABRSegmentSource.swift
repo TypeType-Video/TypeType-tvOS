@@ -5,10 +5,17 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
   let trackKinds: [MP4TrackKind]
   private let session: LiveSABRPlaybackSession
   private let service: LivePlaybackServiceProtocol
+  private let throughput: LiveThroughput?
 
-  init(session: LiveSABRPlaybackSession, service: LivePlaybackServiceProtocol, audioOnly: Bool) {
+  init(
+    session: LiveSABRPlaybackSession,
+    service: LivePlaybackServiceProtocol,
+    audioOnly: Bool,
+    throughput: LiveThroughput? = nil
+  ) {
     self.session = session
     self.service = service
+    self.throughput = throughput
     trackKinds = audioOnly ? [.audio] : [.video, .audio]
   }
 
@@ -41,7 +48,7 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
     guard let url = try Self.track(kind, in: snapshot).mediaURL(sequence: sequence) else {
       throw LivePlaybackFailure.invalidSABRContract
     }
-    return try await LiveSABRPendingResource.load(url, service: service)
+    return try await LiveSABRPendingResource.load(url, service: service, throughput: throughput)
   }
 
   private static func endSegment(_ kind: MP4TrackKind, in snapshot: LiveSABRPlaybackSnapshot) -> Int? {
