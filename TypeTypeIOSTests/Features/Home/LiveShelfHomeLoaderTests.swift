@@ -59,6 +59,29 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
     XCTAssertEqual(home.shelves.map(\.id), ["trending"])
   }
 
+  func testPluginsFillTheirOwnRowAndHiddenServicesLeaveTheHome() async throws {
+    var plugin = VideoService.service(for: 1000)
+    plugin = VideoService(id: 1000, name: "PeerTube", assetName: nil, systemImage: plugin.systemImage)
+    let shownPlugin = plugin
+    var sources = LiveShelfHomeLoader.Sources(
+      recommendations: { [Self.video("r1"), Self.video("r2")] },
+      history: { [] },
+      subscriptionFeed: { [] },
+      trending: { [Self.video("t\($0)")] },
+      watchLater: { [] },
+      favorites: { [] }
+    )
+    sources.services = { LiveShelfHomeLoader.builtIns + [shownPlugin] }
+    let all = try await LiveShelfHomeLoader(sources: sources).load()
+    XCTAssertEqual(all.shelves.map(\.id), ["trending", "trending-bilibili", "trending-niconico", "trending-peertube"])
+    XCTAssertEqual(all.shelves.last?.videos.map(\.id), ["t1000"])
+
+    sources.services = { [shownPlugin] }
+    let alone = try await LiveShelfHomeLoader(sources: sources).load()
+    XCTAssertEqual(alone.featured.map(\.id), ["t1000"])
+    XCTAssertEqual(alone.shelves.map(\.id), ["trending-peertube"])
+  }
+
   func testFailsOnlyWhenEveryMainSourceFails() async {
     let loader = LiveShelfHomeLoader(sources: .init(
       recommendations: { throw NetworkError.statusCode(502, nil) },

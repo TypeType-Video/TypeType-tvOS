@@ -17,7 +17,10 @@ final class LiveShelfHomeLoader {
     var brand: ([LiveVideoItem]) async -> [LiveVideoItem] = { $0 }
     // The account's blocked videos and channels, left out of every row as Android TV's ContentFilter does.
     var blocked: () async throws -> LiveBlockedSets = { LiveBlockedSets() }
+    var services: () async -> [VideoService] = { LiveShelfHomeLoader.builtIns }
   }
+
+  static let builtIns = [0, 5, 6].map(VideoService.service)
 
   private let sources: Sources
 
@@ -34,7 +37,8 @@ final class LiveShelfHomeLoader {
     notifications: LiveNotificationsServiceProtocol? = nil,
     settings: LiveSettingsServiceProtocol? = nil,
     deArrow: LiveDeArrowStore? = nil,
-    contentControls: LiveContentControlsServiceProtocol? = nil
+    contentControls: LiveContentControlsServiceProtocol? = nil,
+    services: LiveServiceSelection? = nil
   ) {
     self.init(
       sources: Sources(
@@ -56,31 +60,35 @@ final class LiveShelfHomeLoader {
           async let videos = contentControls.items(kind: .blockedVideos)
           async let channels = contentControls.items(kind: .blockedChannels)
           return try await LiveBlockedSets(videos: Set(videos.map(\.url)), channels: Set(channels.map(\.url)))
-        }
+        },
+        services: { await services?.shownOnShelves() ?? Self.builtIns }
       )
     )
   }
 
   func load() async throws -> LiveShelfHome {
     let sources = sources
-    async let recommended = Self.attempt(sources.recommendations)
+    async let services = sources.services()
     async let watched = Self.attempt(sources.history)
     async let feed = Self.attempt(sources.subscriptionFeed)
-    async let trending = Self.attempt { try await sources.trending(0) }
     async let later = Self.attempt(sources.watchLater)
     async let favorites = Self.attempt(sources.favorites)
-    async let bilibili = Self.attempt { try await sources.trending(5) }
-    async let niconico = Self.attempt { try await sources.trending(6) }
-    async let shorts = Self.attempt(sources.shorts)
     async let unread = Self.attempt(sources.notifications)
     async let settings = Self.attempt(sources.settings)
     async let blockedSets = Self.attempt(sources.blocked)
+
+    let shown = await services
+    let showsYouTube = shown.contains { $0.id == 0 }
+    async let recommended = showsYouTube ? Self.attempt(sources.recommendations) : nil
+    async let shorts = showsYouTube ? Self.attempt(sources.shorts) : nil
+    async let trending = Self.trending(shown, sources.trending)
 
     let recommendedResult = await recommended
     let watchedResult = await watched
     let feedResult = await feed
     let trendingResult = await trending
-    let core: [Error?] = [recommendedResult.error, watchedResult.error, feedResult.error, trendingResult.error]
+    let first = shown.first.flatMap { trendingResult[$0.id] }
+    let core: [Error?] = [recommendedResult ?? first, first].map { $0?.error } + [watchedResult.error, feedResult.error]
     if core.allSatisfy({ $0 != nil }), let first = core.compactMap({ $0 }).first {
       throw first
     }
@@ -89,8 +97,8 @@ final class LiveShelfHomeLoader {
     let visibility = await settings.value ?? LiveSettings()
     let blocked = await blockedSets.value ?? LiveBlockedSets()
     func allowed(_ videos: [LiveVideoItem]?) -> [LiveVideoItem] { blocked.filter(videos ?? []) }
-    let recommendedVideos = visibility.hideHomeRecommendations ? [] : allowed(recommendedResult.value)
-    let trendingVideos = allowed(trendingResult.value)
+    let recommendedVideos = visibility.hideHomeRecommendations ? [] : allowed(recommendedResult?.value)
+    let trendingVideos = allowed(first?.value)
     let source = recommendedVideos.isEmpty ? trendingVideos : recommendedVideos
     let described = source.filter { !($0.shortDescription ?? "").isEmpty }
     let featured = Array((described.isEmpty ? source : described).prefix(Self.featuredCount))
@@ -108,21 +116,23 @@ final class LiveShelfHomeLoader {
       ),
       Self.shelf("recommended", String(localized: "Recommended for you"), recommendedVideos.filter { !featuredIDs.contains($0.canonicalID) }),
       Self.shelf("subscriptions", String(localized: "From your subscriptions"), allowed(feedResult.value)),
-      Self.shelf("trending", String(localized: "Trending now"), trendingVideos),
+      Self.shelf("trending", String(localized: "Trending now"), showsYouTube ? trendingVideos : []),
       Self.shelf("watch-later", String(localized: "Watch later"), allowed(await later.value)),
-      Self.shorts(visibility.hideShorts ? [] : allowed(await shorts.value)),
-      Self.shelf("trending-bilibili", String(localized: "Trending on BiliBili"), allowed(await bilibili.value)),
-      Self.shelf("trending-niconico", String(localized: "Trending on NicoNico"), allowed(await niconico.value)),
+      Self.shorts(visibility.hideShorts ? [] : allowed(await shorts?.value)),
+    ] + shown.filter { $0.id != 0 }.map {
+      Self.shelf("trending-\($0.name.lowercased())", String(localized: "Trending on \($0.name)"), allowed(trendingResult[$0.id]?.value))
+    } + [
       Self.shelf("favorites", String(localized: "Favorites"), allowed(await favorites.value)),
-    ].filter { !$0.videos.isEmpty }
+    ]
+    let filled = shelves.filter { !$0.videos.isEmpty }
 
-    let heroes = featured.isEmpty ? Array(shelves.first?.videos.prefix(1) ?? []) : featured
-    let branded = await sources.brand(heroes + shelves.flatMap(\.videos))
+    let heroes = featured.isEmpty ? Array(filled.first?.videos.prefix(1) ?? []) : featured
+    let branded = await sources.brand(heroes + filled.flatMap(\.videos))
     let byID = Dictionary(branded.map { ($0.canonicalID, $0) }, uniquingKeysWith: { first, _ in first })
     func brand(_ videos: [LiveVideoItem]) -> [LiveVideoItem] { videos.map { byID[$0.canonicalID] ?? $0 } }
     return LiveShelfHome(
       featured: brand(heroes),
-      shelves: shelves.map { LiveHomeShelf(id: $0.id, title: $0.title, videos: brand($0.videos), progress: $0.progress) }
+      shelves: filled.map { LiveHomeShelf(id: $0.id, title: $0.title, videos: brand($0.videos), progress: $0.progress) }
     )
   }
 
@@ -134,6 +144,15 @@ final class LiveShelfHomeLoader {
   private static func shelf(_ id: String, _ title: String, _ videos: [LiveVideoItem]) -> LiveHomeShelf {
     let visible = LiveHomeViewModel.uniqueVisibleVideos(videos.filter { !$0.isShortFormContent })
     return LiveHomeShelf(id: id, title: title, videos: Array(visible.prefix(shelfLimit)))
+  }
+
+  private static func trending(
+    _ services: [VideoService], _ load: @escaping (Int) async throws -> [LiveVideoItem]
+  ) async -> [Int: Outcome<[LiveVideoItem]>] {
+    await withTaskGroup(of: (Int, Outcome<[LiveVideoItem]>).self) { group in
+      for id in services.map(\.id) { group.addTask { (id, await attempt { try await load(id) }) } }
+      return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+    }
   }
 
   private static func attempt<T>(_ work: () async throws -> T) async -> Outcome<T> {
