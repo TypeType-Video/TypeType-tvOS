@@ -35,7 +35,6 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   @Published var filter = LiveSubscriptionFilter.all
   @Published var isMutatingGroups = false
   @Published var groupActionError: String?
-
   @Published var hidesWatched: Bool?
   @Published var autoLoadPaused = false
 
@@ -75,6 +74,8 @@ final class LiveSubscriptionsViewModel: ObservableObject {
       return "All subscriptions"
     case .ungrouped:
       return "Ungrouped"
+    case .shorts:
+      return "Shorts"
     case let .group(_, name):
       return name
     }
