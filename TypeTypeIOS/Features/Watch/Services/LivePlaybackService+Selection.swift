@@ -6,7 +6,8 @@ extension LivePlaybackService {
     quality: String,
     preferredCodec: String = "recommended",
     requestedItag: Int?,
-    requestedSourceID: String? = nil
+    requestedSourceID: String? = nil,
+    automaticLimit: Int? = nil
   ) -> LivePlaybackVideoSource? {
     if let requestedSourceID,
       let requested = sources.first(where: {
@@ -18,7 +19,7 @@ extension LivePlaybackService {
       let requested = sources.first(where: { $0.itag == requestedItag }) {
       return requested
     }
-    let target = qualityHeight(quality)
+    let target = qualityHeight(quality) ?? connectionLimit(automaticLimit)
     let codecCandidates = filteredByCodec(
       sources,
       preferredCodec: preferredCodec
@@ -72,6 +73,11 @@ extension LivePlaybackService {
     }
   }
 
+  private func connectionLimit(_ automaticLimit: Int?) -> Int? {
+    let measured = LiveAutomaticQuality.limit(for: videoCapabilities.throughput.bitsPerSecond())
+    return [automaticLimit, measured].compactMap { $0 }.min()
+  }
+
   func highResolutionVideos(
     in stream: LivePlaybackStream,
     preferences: LivePlaybackPreferences
@@ -80,7 +86,9 @@ extension LivePlaybackService {
     let isPicked = preferences.videoItag != nil || preferences.videoSourceID != nil
     if isPicked { return sources }
     if let target = qualityHeight(preferences.quality) { return sources.filter { $0.tier <= target } }
-    return sources.filter(videoCapabilities.suitsAutomaticChoice)
+    return sources.filter {
+      $0.tier <= preferences.automaticLimit ?? .max && videoCapabilities.suitsAutomaticChoice($0)
+    }
   }
 
   static func codecEfficiencyRank(_ codec: String?) -> Int {

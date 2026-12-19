@@ -28,6 +28,8 @@ final class LivePlayerController: ObservableObject {
   let nativeSubtitles = LiveNativeSubtitleTrack()
   var nativeFallbackUsed = false
   @Published var standardVideoReason: StandardVideoReason?
+  @Published var videoBlock: LiveVideoBlock?
+  var automaticLimit: Int?
   var highResolutionWatchdog: Task<Void, Never>?
   let videoCapabilities: LiveVideoCapabilities
   let airPlay = LiveAirPlayHandoff()
@@ -85,6 +87,7 @@ final class LivePlayerController: ObservableObject {
   var onPlaybackEnded: (() -> Void)?
   var onMetadataResolved: ((LiveVideoItem) -> Void)?
   var onNearEnd: (() -> Void)?
+  var onUnavailable: (() -> Void)?
   var didNotifyNearEnd = false
 
   let video: LiveVideoItem

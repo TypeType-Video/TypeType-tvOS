@@ -41,6 +41,7 @@ extension LivePlayerController {
     if let network = error as? NetworkError {
       if network.isProviderBlock { return false }
       if case .plugin = network { return false }
+      if case .unavailable = network { return false }
       if case let .statusCode(code, _, _) = network { return code >= 500 || code == 408 || code == 429 }
       return true
     }

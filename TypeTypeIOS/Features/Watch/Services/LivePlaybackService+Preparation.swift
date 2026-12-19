@@ -49,7 +49,8 @@ extension LivePlaybackService {
       from: videos,
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
-      requestedItag: preferences.videoItag
+      requestedItag: preferences.videoItag,
+      automaticLimit: preferences.automaticLimit
     )
     let audio = selectAudio(
       from: audios,
@@ -100,7 +101,8 @@ extension LivePlaybackService {
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
       requestedItag: preferences.videoItag,
-      requestedSourceID: preferences.videoSourceID
+      requestedSourceID: preferences.videoSourceID,
+      automaticLimit: preferences.automaticLimit
     ), let url = serverResourceURL(for: selected.url) {
       return LivePlaybackPreparation(
         stream: stream,
@@ -127,7 +129,8 @@ extension LivePlaybackService {
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
       requestedItag: preferences.videoItag,
-      requestedSourceID: preferences.videoSourceID
+      requestedSourceID: preferences.videoSourceID,
+      automaticLimit: preferences.automaticLimit
     ), let audio = selectAudio(
       from: audios,
       requestedTrackID: preferences.audioTrackID,

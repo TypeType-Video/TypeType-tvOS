@@ -19,6 +19,7 @@ extension LivePlayerController {
   func selectVideoSource(_ sourceID: String?) {
     guard selectedVideoSourceID != sourceID || (sourceID == nil && !isAutomaticQuality) else { return }
     prefersBestQuality = sourceID == nil
+    automaticLimit = nil
     selectedVideoSourceID = sourceID
     let source = availableVideoSources.first {
       $0.selectionID == sourceID

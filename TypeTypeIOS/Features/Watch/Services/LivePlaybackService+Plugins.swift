@@ -30,7 +30,8 @@ extension LivePlaybackService {
       from: stream.pluginFiles,
       quality: quality,
       requestedItag: nil,
-      requestedSourceID: preferences.videoSourceID
+      requestedSourceID: preferences.videoSourceID,
+      automaticLimit: preferences.automaticLimit
     ), let url = pluginMediaURL(file.url) else { return nil }
     return pluginPreparation(stream, url: url, video: file, audioOnly: preferences.audioOnly)
   }

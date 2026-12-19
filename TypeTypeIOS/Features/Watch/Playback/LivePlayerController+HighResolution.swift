@@ -12,7 +12,6 @@ extension LivePlayerController {
   }
 
   static let highResolutionStartBudget: Duration = .seconds(15)
-  private static let longestStall: Duration = .seconds(8)
 
   var allowsHighResolution: Bool {
     standardVideoReason == nil && usesNativePlayer
@@ -53,25 +52,6 @@ extension LivePlayerController {
       return returnToStandardVideo(.tooHeavy, detail: detail)
     case nil:
       return returnToStandardVideo(.connection, detail: detail)
-    }
-  }
-
-  // Waiting for data once is life; twice, or for long, means this quality is too much for the connection. A quality
-  // picked by hand is left alone.
-  func noteHighResolutionStall(_ playback: LiveNativePlayback) {
-    guard playback.hasStarted, playback.preparation.video?.isHighResolution == true, selectedVideoItag == nil,
-      !playback.isSettlingAfterSeek, providerBlock == nil
-    else { return }
-    playback.stalls += 1
-    if playback.stalls >= 2 {
-      _ = returnToStandardVideo(.connection, detail: "stalled twice")
-      return
-    }
-    highResolutionWatchdog?.cancel()
-    highResolutionWatchdog = Task { [weak self, weak playback] in
-      try? await Task.sleep(for: Self.longestStall)
-      guard !Task.isCancelled, let self, let playback, nativePlayback === playback, state == .loading else { return }
-      _ = returnToStandardVideo(.connection, detail: "stalled for long")
     }
   }
 
