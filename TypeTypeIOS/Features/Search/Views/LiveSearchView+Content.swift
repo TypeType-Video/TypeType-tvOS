@@ -63,7 +63,7 @@ extension LiveSearchView {
 
   private func searchError(_ message: String) -> some View {
     ContentUnavailableView {
-      Label("Search unavailable", systemImage: "wifi.exclamationmark")
+      LiveReactionLabel("Search unavailable")
     } description: {
       Text(message)
     } actions: {
