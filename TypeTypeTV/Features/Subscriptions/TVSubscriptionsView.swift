@@ -41,7 +41,7 @@ struct TVSubscriptionsView: View {
               }
               .id(selected.channelURL)
             } else {
-              TVSubscriptionsAllFeed(model: model, columns: Self.columns, cardWidth: Self.cardWidth, onOpen: onOpen)
+              TVSubscriptionsAllFeed(model: model, hidden: dependencies.hiddenVideos, columns: Self.columns, cardWidth: Self.cardWidth, onOpen: onOpen)
             }
           }
           .padding(.vertical, 40)

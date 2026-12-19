@@ -11,7 +11,12 @@ struct TVVideoCard: View {
   @State private var menuOpenedAt: Date?
   @Environment(\.livePrewarm) private var prewarm
   @Environment(\.tvHomePreviews) private var homePreviews
+  @Environment(\.tvFocusTarget) private var focusTarget
   @State private var prewarmTask: Task<Void, Never>?
+
+  private func takeFocus() {
+    if let externalFocus { externalFocus.wrappedValue = true } else { focused = true }
+  }
 
   private var isFocused: Bool { externalFocus?.wrappedValue ?? focused }
 
@@ -50,8 +55,9 @@ struct TVVideoCard: View {
       .buttonStyle(.card)
       .focused(externalFocus ?? $focused)
       .tvVideoMenu(video, openedAt: $menuOpenedAt) {
-        if let externalFocus { externalFocus.wrappedValue = true } else { focused = true }
+        takeFocus()
       }
+      .onChange(of: focusTarget) { _, target in if target == video.canonicalID { takeFocus() } }
       .onChange(of: focused) { _, value in onFocus(value) }
       .onChange(of: isFocused) { _, value in schedulePrewarm(value) }
       .onDisappear { prewarmTask?.cancel() }
@@ -129,6 +135,7 @@ struct TVShelfRow: View {
       }
       .scrollClipDisabled()
     }
+    .environment(\.tvMenuPlace, LiveHiddenPlace(shelfID: shelf.id))
     .focusSection()
   }
 }

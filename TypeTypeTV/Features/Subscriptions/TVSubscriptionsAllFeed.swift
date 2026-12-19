@@ -2,9 +2,14 @@ import SwiftUI
 
 struct TVSubscriptionsAllFeed: View {
   @ObservedObject var model: LiveSubscriptionsViewModel
+  @ObservedObject var hidden: LiveHiddenVideos
+  @StateObject private var hold = TVHiddenPlaceHold()
+  @Environment(\.tvVideoMenuShown) private var menuShown
   let columns: Int
   let cardWidth: CGFloat
   let onOpen: (LiveVideoItem) -> Void
+
+  private var videos: [LiveVideoItem] { hold.visible(model.visibleVideos, in: .subscriptions, hidden: hidden) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 32) {
@@ -16,8 +21,10 @@ struct TVSubscriptionsAllFeed: View {
         .padding(.horizontal, TVDimens.safeStart)
         .accessibilityIdentifier("tv.subscriptions.watched")
       }
-      feed
+      feed.environment(\.tvMenuPlace, .subscriptions)
+        .environment(\.tvFocusTarget, hold.focusTarget(in: .subscriptions))
     }
+    .onChange(of: menuShown) { _, shown in hold.menuChanged(shown, hidden: hidden, lists: [.subscriptions: model.visibleVideos]) }
   }
 
   @ViewBuilder
@@ -29,14 +36,14 @@ struct TVSubscriptionsAllFeed: View {
     } else if model.videos.isEmpty {
       TVEmptyPane(systemImage: "play.rectangle.on.rectangle", title: "No videos yet",
                   detail: "New videos from the channels you subscribe to appear here.")
-    } else if model.visibleVideos.isEmpty {
+    } else if videos.isEmpty {
       VStack(spacing: 32) {
         TVEmptyPane(systemImage: "checkmark.circle", title: "All caught up",
                     detail: "You watched every video loaded here.")
         if model.canLoadMore { loadMore }
       }
     } else {
-      TVVideoGrid(videos: model.visibleVideos, isLoadingMore: model.isLoadingMore, columnCount: columns,
+      TVVideoGrid(videos: videos, isLoadingMore: model.isLoadingMore, columnCount: columns,
                   cardWidth: cardWidth, progress: { model.watchProgress?.displayFraction(for: $0) }, onOpen: onOpen) {
         if !model.autoLoadPaused { Task { await model.loadMore() } }
       }

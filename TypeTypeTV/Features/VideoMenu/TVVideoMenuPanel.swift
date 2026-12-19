@@ -8,6 +8,9 @@ struct TVVideoMenuPanel: View {
   @FocusState private var focus: String?
   let video: LiveVideoItem
   let playlist: TVMenuPlaylist?
+  private let place: LiveHiddenPlace?
+  private let hider: LiveVideoHider
+  private let hidden: LiveHiddenVideos
   let onPlay: () -> Void
   let onOpenChannel: () -> Void
   let onClose: () -> Void
@@ -23,6 +26,9 @@ struct TVVideoMenuPanel: View {
     ))
     self.video = video
     playlist = request.playlist
+    place = request.place
+    hider = dependencies.videoHider
+    hidden = dependencies.hiddenVideos
     self.onPlay = onPlay
     self.onOpenChannel = onOpenChannel
     self.onClose = onClose
@@ -63,6 +69,7 @@ struct TVVideoMenuPanel: View {
         row("favorite", actions.isFavorite ? "Remove from Favorites" : "Add to Favorites",
             actions.isFavorite ? "heart.fill" : "heart") { Task { await actions.toggleFavorite() } }
           .disabled(!actions.isPrepared || actions.isBusy)
+        if let place { TVVideoPlaceRow(video: video, place: place, hider: hider, hidden: hidden) }
         row("block-video", blocking.videoBlocked ? "Unblock this video" : "Block this video", "nosign") {
           Task { await blocking.setVideoBlocked(!blocking.videoBlocked) }
         }

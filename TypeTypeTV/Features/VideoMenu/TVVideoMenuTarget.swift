@@ -17,6 +17,7 @@ struct TVMenuPlaylist {
 struct TVVideoMenuRequest {
   let video: LiveVideoItem
   let playlist: TVMenuPlaylist?
+  var place: LiveHiddenPlace?
 }
 
 private struct TVVideoMenuShownKey: EnvironmentKey {
@@ -47,13 +48,14 @@ struct TVVideoMenuTarget: ViewModifier {
   @Environment(\.tvVideoMenu) private var openMenu
   @Environment(\.tvVideoMenuShown) private var menuShown
   @Environment(\.tvMenuPlaylist) private var playlist
+  @Environment(\.tvMenuPlace) private var place
 
   func body(content: Content) -> some View {
     content
       .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
         guard let openMenu else { return }
         openedAt = Date()
-        openMenu(TVVideoMenuRequest(video: video, playlist: playlist))
+        openMenu(TVVideoMenuRequest(video: video, playlist: playlist, place: place))
       })
       .onChange(of: menuShown) { _, shown in
         guard !shown, openedAt != nil else { return }
