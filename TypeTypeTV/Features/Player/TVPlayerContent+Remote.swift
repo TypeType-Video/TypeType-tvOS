@@ -16,10 +16,6 @@ extension TVPlayerContent {
         default: session.showControls()
         }
       }
-      .onPlayPauseCommand {
-        TVJournal.note("player", "play-pause command")
-        session.togglePlay()
-      }
       .accessibilityLabel(Text(verbatim: controller.video.title))
   }
 

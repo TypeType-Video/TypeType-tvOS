@@ -109,6 +109,10 @@ struct TVPlayerContent: View {
       guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
       chatMayConnect = true
     }
+    .onPlayPauseCommand {
+      TVJournal.note("player", "play-pause command")
+      session.togglePlay()
+    }
     .onExitCommand {
       TVJournal.note("player", "back command, panel \(session.panel != nil), controls \(session.controlsVisible)")
       if endScreenFocused { return leaveEndScreen() }
