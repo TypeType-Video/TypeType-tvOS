@@ -55,7 +55,6 @@ struct TVPlayerPanel: View {
 
   private var preferredChoice: String? {
     switch panel {
-    case .playlists: actions.playlists.first?.name
     case .quality:
       controller.isAutomaticQuality
         ? String(localized: "Auto")
@@ -93,12 +92,7 @@ struct TVPlayerPanel: View {
         onOpen(video)
       }
     case .playlists:
-      if actions.playlists.isEmpty {
-        Text("You have no playlist yet.").font(TVType.body).foregroundStyle(TVPalette.textMid)
-      }
-      ForEach(actions.playlists) { playlist in
-        choice(playlist.name, selected: false) { Task { await actions.addToPlaylist(playlist) } }
-      }
+      TVPlaylistPickerRows(actions: actions)
     case .quality:
       choice(String(localized: "Auto"), selected: controller.isAutomaticQuality) {
         controller.selectVideoResolution(nil)

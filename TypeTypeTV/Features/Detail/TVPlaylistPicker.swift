@@ -1,37 +1,17 @@
 import SwiftUI
 
 struct TVPlaylistPicker: View {
-  @ObservedObject var actions: LiveVideoQuickActionsViewModel
+  let actions: LiveVideoQuickActionsViewModel
   let onClose: () -> Void
-  @FocusState private var focused: String?
-
-  private static let closeID = "close"
 
   var body: some View {
     HStack {
       Spacer()
       VStack(alignment: .leading, spacing: 24) {
-        Text("Add to a playlist").font(TVType.headline).foregroundStyle(TVPalette.textHigh)
-        if actions.playlists.isEmpty {
-          Text("You have no playlist yet.").font(TVType.body).foregroundStyle(TVPalette.textMid)
-          Button(action: onClose) { Label("Close", systemImage: "xmark").frame(width: 560, alignment: .leading) }
-            .buttonStyle(.tvPill)
-            .focused($focused, equals: Self.closeID)
-        }
+        Text("Save to playlist").font(TVType.headline).foregroundStyle(TVPalette.textHigh)
         ScrollView(.vertical) {
-          VStack(alignment: .leading, spacing: 14) {
-            ForEach(actions.playlists) { playlist in
-              Button {
-                Task { await actions.addToPlaylist(playlist) }
-                onClose()
-              } label: {
-                Label(playlist.name, systemImage: "music.note.list").frame(width: 560, alignment: .leading)
-              }
-              .buttonStyle(.tvPill)
-              .focused($focused, equals: playlist.id)
-            }
-          }
-          .padding(.vertical, 12)
+          VStack(alignment: .leading, spacing: 14) { TVPlaylistPickerRows(actions: actions) }
+            .padding(.vertical, 12)
         }
         .scrollClipDisabled()
         .frame(maxHeight: 640)
@@ -47,7 +27,77 @@ struct TVPlaylistPicker: View {
     .ignoresSafeArea(edges: [.horizontal, .bottom])
     .focusSection()
     .onExitCommand(perform: onClose)
-    .onAppear { focused = actions.playlists.first?.id ?? Self.closeID }
+  }
+}
+
+struct TVPlaylistPickerRows: View {
+  @StateObject private var model: LivePlaylistPickerModel
+  @State private var creates = false
+  @State private var name = ""
+  @FocusState private var newFocused: Bool
+
+  init(actions: LiveVideoQuickActionsViewModel) {
+    _model = StateObject(wrappedValue: LivePlaylistPickerModel(video: actions.video, service: actions.playlistsService))
+  }
+
+  var body: some View {
+    Group {
+      Button { creates = true } label: {
+        Label("New playlist", systemImage: "plus").frame(width: 560, alignment: .leading)
+      }
+      .buttonStyle(.tvPill)
+      .focused($newFocused)
+      if let message = model.errorMessage {
+        Text(verbatim: message).font(TVType.meta).foregroundStyle(TVPalette.accent).frame(width: 560, alignment: .leading)
+      }
+      switch model.state {
+      case .loading:
+        ProgressView().frame(width: 560).padding(.top, 24)
+      case let .failed(message):
+        Text(verbatim: message).font(TVType.body).foregroundStyle(TVPalette.textMid).frame(width: 560, alignment: .leading)
+        Button("Try again") { Task { await model.load() } }.buttonStyle(.tvPill)
+      case .loaded:
+        if model.playlists.isEmpty {
+          Text("You have no playlist yet.").font(TVType.body).foregroundStyle(TVPalette.textMid)
+        }
+        ForEach(model.playlists) { row($0) }
+      }
+    }
+    .onAppear { Task { newFocused = true } }
+    .task { await model.load() }
+    .alert("New playlist", isPresented: $creates) {
+      TextField("Name", text: $name)
+      Button("Create") {
+        let chosen = name
+        name = ""
+        Task { await model.create(name: chosen) }
+      }
+      Button("Cancel", role: .cancel) { name = "" }
+    } message: {
+      Text("The video is added to it right away.")
+    }
+  }
+
+  private func row(_ playlist: LivePlaylist) -> some View {
+    let held = model.holds(playlist)
+    return Button {
+      model.errorMessage = nil
+      Task { await model.toggle(playlist) }
+    } label: {
+      HStack(spacing: 20) {
+        Text(verbatim: playlist.name).lineLimit(1)
+        Spacer()
+        if held == nil || model.changing.contains(playlist.id) {
+          ProgressView()
+        } else if held == true {
+          Image(systemName: "checkmark")
+        }
+      }
+      .frame(width: 560, alignment: .leading)
+    }
+    .buttonStyle(.tvPill)
+    .accessibilityAddTraits(held == true ? .isSelected : [])
+    .accessibilityHint(held == true ? Text("Removes the video from this playlist.") : Text("Adds the video to this playlist."))
   }
 }
 
