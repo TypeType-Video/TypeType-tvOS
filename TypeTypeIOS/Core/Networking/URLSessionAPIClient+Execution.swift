@@ -25,7 +25,7 @@ extension URLSessionAPIClient {
       )
       captureRefreshCookie(from: http)
       guard (200...299).contains(http.statusCode) else {
-        throw serverError(http.statusCode, data)
+        throw serverError(http, data)
       }
       return data
     } catch let error as NetworkError {
@@ -72,7 +72,7 @@ extension URLSessionAPIClient {
         startedAt: startedAt
       )
       guard (200...299).contains(http.statusCode) else {
-        throw serverError(http.statusCode, data)
+        throw serverError(http, data)
       }
       return data
     } catch let error as NetworkError {
@@ -122,7 +122,7 @@ extension URLSessionAPIClient {
       )
       guard (200...299).contains(http.statusCode) else {
         let data = (try? Data(contentsOf: fileURL)) ?? Data()
-        throw serverError(http.statusCode, data)
+        throw serverError(http, data)
       }
       return fileURL
     } catch let error as NetworkError {

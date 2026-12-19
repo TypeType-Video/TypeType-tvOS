@@ -62,10 +62,15 @@ extension URLSessionAPIClient {
     return request
   }
 
-  func serverError(_ status: Int, _ data: Data) -> NetworkError {
+  func serverError(_ response: HTTPURLResponse, _ data: Data) -> NetworkError {
+    let status = response.statusCode
     if let failure = LivePluginFailure(status: status, data: data) { return .plugin(failure) }
     let code = errorCode(from: data)
-    if let block = LiveProviderBlock(status: status, code: code, data: data) { return .providerBlocked(block) }
+    let retryAfter = response.value(forHTTPHeaderField: "Retry-After").flatMap(Int64.init)
+    if let block = LiveProviderBlock(status: status, code: code, data: data, retryAfterSeconds: retryAfter) {
+      return .providerBlocked(block)
+    }
+    if let block = LiveVideoBlock(status: status, code: code, data: data) { return .unavailable(block) }
     return .statusCode(status, errorMessage(from: data), code: code)
   }
 

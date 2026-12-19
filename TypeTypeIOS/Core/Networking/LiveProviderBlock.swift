@@ -10,16 +10,16 @@ struct LiveProviderBlock: Equatable, Sendable {
     self.retryAfterMilliseconds = retryAfterMilliseconds
   }
 
-  init?(status: Int, code: String?, data: Data) {
-    guard status == 503, code == "provider_access_blocked",
-      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-      let retryAfter = json["retryAfterMs"] as? NSNumber
-    else { return nil }
-    self.init(isRecovering: json["recovering"] as? Bool == true, retryAfterMilliseconds: retryAfter.int64Value)
+  init?(status: Int, code: String?, data: Data, retryAfterSeconds: Int64? = nil) {
+    guard status == 503, code == "provider_access_blocked" else { return nil }
+    let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    let retryAfter = (json?["retryAfterMs"] as? NSNumber)?.int64Value ?? retryAfterSeconds.map { $0 * 1_000 }
+    guard let retryAfter else { return nil }
+    self.init(isRecovering: json?["recovering"] as? Bool == true, retryAfterMilliseconds: retryAfter)
   }
 
   var delay: Duration {
-    .milliseconds(min(max(retryAfterMilliseconds, 1_000), 120_000))
+    .milliseconds(max(retryAfterMilliseconds, 1_000))
   }
 
   static let longestWait: Duration = .seconds(900)

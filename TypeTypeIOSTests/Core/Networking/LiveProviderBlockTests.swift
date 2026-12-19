@@ -17,6 +17,14 @@ final class LiveProviderBlockTests: XCTestCase {
     XCTAssertEqual(LiveProviderBlock(isRecovering: false, retryAfterMilliseconds: 60_000).delay, .seconds(60))
   }
 
+  func testTheServersDelayIsNeverShortened() {
+    XCTAssertEqual(LiveProviderBlock(isRecovering: false, retryAfterMilliseconds: 600_000).delay, .seconds(600))
+    XCTAssertEqual(
+      LiveProviderBlock(status: 503, code: "provider_access_blocked", data: Data("{}".utf8), retryAfterSeconds: 60),
+      LiveProviderBlock(isRecovering: false, retryAfterMilliseconds: 60_000)
+    )
+  }
+
   func testWaitsAsLongAsTheServerSaysThenGoesOn() async throws {
     let recovering = LiveProviderBlock(isRecovering: true, retryAfterMilliseconds: 2_000)
     var answers: [LiveProviderBlock?] = [recovering, recovering, nil]
