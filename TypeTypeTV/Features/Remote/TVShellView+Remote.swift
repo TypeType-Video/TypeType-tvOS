@@ -115,6 +115,10 @@ extension TVShellView {
 
   private func openFromRemote(_ link: String) {
     guard let url = URL(string: link) else { return }
+    Task { openFromRemote(await coordinator.dependencies.shortLinkService?.resolve(url) ?? url) }
+  }
+
+  private func openFromRemote(_ url: URL) {
     switch LiveMediaLinkResolver.destination(for: url) {
     case let .video(video): playing = video
     case let .twitch(twitch): playing = LiveTwitchPlayback.item(for: twitch)
