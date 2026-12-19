@@ -65,10 +65,10 @@ struct TVDetailHeader: View {
         Task { await actions.toggleWatchLater() }
       }
       .disabled(!actions.isPrepared || actions.isBusy)
-      toggle(actions.isFavorite, on: ("Favorited", "heart.fill"), off: ("Favorite", "heart")) {
-        Task { await actions.toggleFavorite() }
+      thumb(.like, on: ("Liked", "hand.thumbsup.fill"), off: ("Like", "hand.thumbsup"))
+      if actions.offersDislike {
+        thumb(.dislike, on: ("Disliked", "hand.thumbsdown.fill"), off: ("Dislike", "hand.thumbsdown"))
       }
-      .disabled(!actions.isPrepared || actions.isBusy)
       if engagement.canSubscribe {
         toggle(engagement.isSubscribed, on: ("Subscribed", "checkmark"), off: ("Subscribe", "bell")) {
           Task { await engagement.toggleSubscription() }
@@ -84,6 +84,17 @@ struct TVDetailHeader: View {
           .buttonStyle(.tvPill)
       }
     }
+  }
+
+  private func thumb(
+    _ reaction: LiveVideoReaction, on: (LocalizedStringKey, String), off: (LocalizedStringKey, String)
+  ) -> some View {
+    let isOn = actions.reaction == reaction
+    return Button { Task { await actions.toggle(reaction) } } label: { Image(systemName: isOn ? on.1 : off.1) }
+      .buttonStyle(.tvPill)
+      .accessibilityLabel(isOn ? on.0 : off.0)
+      .accessibilityAddTraits(isOn ? .isSelected : [])
+      .disabled(!actions.isPrepared)
   }
 
   private func toggle(

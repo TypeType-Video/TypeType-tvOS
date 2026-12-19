@@ -38,10 +38,18 @@ struct TVPlayerMenuRows: View {
       if queueCount > 0 {
         row("queue", "Up next", "list.and.film", value: String(queueCount)) { session.open(.queue) }
       }
-      row("favorite", actions.isFavorite ? "Favorited" : "Favorite", actions.isFavorite ? "heart.fill" : "heart") {
-        Task { await actions.toggleFavorite() }
+      let liked = actions.reaction == .like
+      row("like", liked ? "Liked" : "Like", liked ? "hand.thumbsup.fill" : "hand.thumbsup") {
+        Task { await actions.toggle(.like) }
       }
-      .disabled(!actions.isPrepared || actions.isBusy)
+      .disabled(!actions.isPrepared)
+      if actions.offersDislike {
+        let disliked = actions.reaction == .dislike
+        row("dislike", disliked ? "Disliked" : "Dislike", disliked ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
+          Task { await actions.toggle(.dislike) }
+        }
+        .disabled(!actions.isPrepared)
+      }
       row("watch-later", actions.isInWatchLater ? "Saved" : "Watch later",
           actions.isInWatchLater ? "bookmark.fill" : "bookmark") {
         Task { await actions.toggleWatchLater() }

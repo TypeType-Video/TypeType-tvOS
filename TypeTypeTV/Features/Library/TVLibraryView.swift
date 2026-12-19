@@ -25,7 +25,8 @@ struct TVLibraryView: View {
     _collections = StateObject(
       wrappedValue: LivePlaylistsViewModel(
         playlistsService: dependencies.playlistsService,
-        libraryService: dependencies.libraryService
+        libraryService: dependencies.libraryService,
+        reactions: dependencies.videoReactions
       )
     )
     _history = StateObject(
@@ -80,7 +81,7 @@ struct TVLibraryView: View {
         .foregroundStyle(TVPalette.textHigh)
         .padding(.bottom, 28)
       railButton("History", systemImage: "clock.arrow.circlepath", section: .history)
-      railButton("Favorites", systemImage: "heart", section: .favorites)
+      railButton("Liked videos", systemImage: "hand.thumbsup", section: .favorites)
       railButton("Watch later", systemImage: "bookmark", section: .watchLater)
       ForEach(collections.playlists.filter { $0.videoCount > 0 && $0.name.caseInsensitiveCompare("Watch later") != .orderedSame }) { playlist in
         railButton(LocalizedStringKey(playlist.name), systemImage: "music.note.list", section: .playlist(playlist), verbatim: playlist.name)

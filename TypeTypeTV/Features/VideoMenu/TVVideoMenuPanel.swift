@@ -66,9 +66,17 @@ struct TVVideoMenuPanel: View {
         row("later", actions.isInWatchLater ? "Remove from Watch later" : "Add to Watch later",
             actions.isInWatchLater ? "bookmark.fill" : "bookmark") { Task { await actions.toggleWatchLater() } }
           .disabled(!actions.isPrepared || actions.isBusy)
-        row("favorite", actions.isFavorite ? "Remove from Favorites" : "Add to Favorites",
-            actions.isFavorite ? "heart.fill" : "heart") { Task { await actions.toggleFavorite() } }
-          .disabled(!actions.isPrepared || actions.isBusy)
+        let liked = actions.reaction == .like
+        row("like", liked ? "Remove like" : "Like", liked ? "hand.thumbsup.fill" : "hand.thumbsup") {
+          Task { await actions.toggle(.like) }
+        }
+        .disabled(!actions.isPrepared)
+        if actions.offersDislike {
+          let disliked = actions.reaction == .dislike
+          row("dislike", disliked ? "Remove dislike" : "Dislike",
+              disliked ? "hand.thumbsdown.fill" : "hand.thumbsdown") { Task { await actions.toggle(.dislike) } }
+            .disabled(!actions.isPrepared)
+        }
         if let place { TVVideoPlaceRow(video: video, place: place, hider: hider, hidden: hidden) }
         row("block-video", blocking.videoBlocked ? "Unblock this video" : "Block this video", "nosign") {
           Task { await blocking.setVideoBlocked(!blocking.videoBlocked) }
