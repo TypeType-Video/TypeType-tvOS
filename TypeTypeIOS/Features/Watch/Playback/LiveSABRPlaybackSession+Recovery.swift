@@ -25,7 +25,7 @@ extension LiveSABRPlaybackSession {
       throw LivePlaybackFailure.sabrSessionFailed
     }
     recoveryCount += 1
-    adopt(try await createControl(
+    adopt(try await openControl(
       videoItag: nextVideoItag,
       audioItag: current.audioItag,
       audioTrackID: current.audioTrackID

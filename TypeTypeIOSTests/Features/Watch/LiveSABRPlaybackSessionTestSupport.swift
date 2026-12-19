@@ -1,7 +1,7 @@
 import Foundation
 @testable import TypeTypeIOS
 
-final class RecoveryPlaybackService:
+class RecoveryPlaybackService:
   LivePlaybackServiceProtocol, @unchecked Sendable {
   private(set) var createdVideoItags: [Int] = []
   private(set) var seekTimes: [Int64] = []

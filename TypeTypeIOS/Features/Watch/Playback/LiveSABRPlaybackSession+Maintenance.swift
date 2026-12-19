@@ -2,6 +2,7 @@ import Foundation
 
 extension LiveSABRPlaybackSession {
   func snapshot() async throws -> LiveSABRPlaybackSnapshot {
+    if let renewalTask { try await renewalTask.value }
     if currentSnapshot == nil {
       if windowLoadTask != nil {
         return try await loadWindow()

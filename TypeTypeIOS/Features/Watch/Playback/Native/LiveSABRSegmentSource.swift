@@ -20,8 +20,9 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
   }
 
   func initSegment(for kind: MP4TrackKind) async throws -> Data {
-    let track = try Self.track(kind, in: try await session.snapshot())
-    return try await LiveSABRPendingResource.load(track.initURL, service: service)
+    try await replacingLostSession { snapshot in
+      try await LiveSABRPendingResource.load(try Self.track(kind, in: snapshot).initURL, service: service)
+    }
   }
 
   // Segments count from the video start and the server repositions on demand: a start outside the window is estimated
@@ -41,14 +42,32 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
   }
 
   func segment(for kind: MP4TrackKind, sequence: Int) async throws -> Data? {
-    let snapshot = try await session.snapshot()
-    if let end = Self.endSegment(kind, in: snapshot), sequence > end {
-      return nil
+    try await replacingLostSession { snapshot in
+      if let end = Self.endSegment(kind, in: snapshot), sequence > end {
+        return nil
+      }
+      guard let url = try Self.track(kind, in: snapshot).mediaURL(sequence: sequence) else {
+        throw LivePlaybackFailure.invalidSABRContract
+      }
+      return try await LiveSABRPendingResource.load(url, service: service, throughput: throughput)
     }
-    guard let url = try Self.track(kind, in: snapshot).mediaURL(sequence: sequence) else {
-      throw LivePlaybackFailure.invalidSABRContract
+  }
+
+  // Segments keep their numbers from one session to the next, so playback goes on with the one it was missing.
+  private func replacingLostSession<T>(
+    _ load: (LiveSABRPlaybackSnapshot) async throws -> T
+  ) async throws -> T {
+    var renewals = 0
+    while true {
+      let snapshot = try await session.snapshot()
+      do {
+        return try await load(snapshot)
+      } catch {
+        guard renewals < 2, LiveSABRPlaybackSession.isLost(error) else { throw error }
+        renewals += 1
+        try await session.renew(after: snapshot.sessionID)
+      }
     }
-    return try await LiveSABRPendingResource.load(url, service: service, throughput: throughput)
   }
 
   private static func endSegment(_ kind: MP4TrackKind, in snapshot: LiveSABRPlaybackSnapshot) -> Int? {

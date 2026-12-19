@@ -19,23 +19,27 @@ actor LiveSABRPlaybackSession {
   var attemptedVideoItags: Set<Int> = []
   var maintenanceTask: Task<Void, Never>?
   var maintenanceFailureCount = 0
+  var renewalTask: Task<Void, Error>?
   var windowLoadTask:
     (
       id: UUID,
       task: Task<LiveSABRPlaybackSnapshot, Error>
     )?
   let maintenanceFailureHandler: @Sendable (Error) -> Void
+  let providerBlockHandler: (@Sendable (LiveProviderBlock?) -> Void)?
 
   init(
     service: LivePlaybackServiceProtocol,
     preparation: LivePlaybackPreparation,
     maintenanceFailureHandler: @escaping @Sendable (Error) -> Void = {
       _ in
-    }
+    },
+    providerBlockHandler: (@Sendable (LiveProviderBlock?) -> Void)? = nil
   ) {
     self.service = service
     self.preparation = preparation
     self.maintenanceFailureHandler = maintenanceFailureHandler
+    self.providerBlockHandler = providerBlockHandler
     playerTimeMS = Int64(preparation.resumeTime * 1_000)
   }
 
@@ -49,7 +53,7 @@ actor LiveSABRPlaybackSession {
       throw LivePlaybackFailure.noPlayableSource
     }
     control = try await LivePlaybackDebugTrace.measure("sabr create") {
-      try await createControl(
+      try await openControl(
         videoItag: selectedVideo.itag,
         audioItag: selectedAudio.itag,
         audioTrackID: selectedAudio.audioTrackID
@@ -92,7 +96,7 @@ actor LiveSABRPlaybackSession {
       control = sought
     } catch {
       guard isRecoverableControlFailure(error) else { throw error }
-      adopt(try await createControl(
+      adopt(try await openControl(
         videoItag: current.videoItag,
         audioItag: current.audioItag,
         audioTrackID: current.audioTrackID
@@ -185,6 +189,7 @@ actor LiveSABRPlaybackSession {
   }
 
   private func isRecoverableControlFailure(_ error: Error) -> Bool {
+    if (error as? NetworkError)?.isProviderBlock == true { return true }
     guard case let NetworkError.statusCode(code, _, _) = error else {
       return false
     }
@@ -206,7 +211,7 @@ actor LiveSABRPlaybackSession {
     windowLoadTask = nil
   }
 
-  private func loadIndexedSnapshot() async throws
+  func loadIndexedSnapshot() async throws
     -> LiveSABRPlaybackSnapshot {
     guard let control else {
       throw LivePlaybackFailure.invalidSABRContract

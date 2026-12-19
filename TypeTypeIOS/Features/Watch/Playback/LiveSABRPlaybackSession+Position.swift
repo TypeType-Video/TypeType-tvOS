@@ -7,6 +7,7 @@ extension LiveSABRPlaybackSession {
     guard playerTimeMS - lastReportedPlayerTimeMS >= 5_000 else {
       return
     }
+    lastReportedPlayerTimeMS = playerTimeMS
     await reportPosition()
   }
 
