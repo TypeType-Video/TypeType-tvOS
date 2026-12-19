@@ -25,7 +25,8 @@ struct LiveLibraryView: View {
     _favoritesModel = StateObject(
       wrappedValue: LiveCollectionViewModel(
         kind: .favorites,
-        service: coordinator.dependencies.libraryService
+        service: coordinator.dependencies.libraryService,
+        reactions: coordinator.dependencies.videoReactions
       )
     )
     _watchLaterModel = StateObject(

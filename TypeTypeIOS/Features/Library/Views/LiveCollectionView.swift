@@ -18,7 +18,8 @@ struct LiveCollectionView: View {
       wrappedValue: LiveCollectionViewModel(
         kind: kind,
         seed: seed,
-        service: dependencies.libraryService
+        service: dependencies.libraryService,
+        reactions: dependencies.videoReactions
       )
     )
   }
@@ -80,7 +81,7 @@ struct LiveCollectionView: View {
   private var loadedContent: some View {
     if viewModel.videos.isEmpty {
       ContentUnavailableView(
-        "No \(viewModel.kind.title.lowercased())",
+        viewModel.kind.emptyTitle,
         systemImage: viewModel.kind.symbol,
         description: Text("Videos saved here will appear in this collection.")
       ).liveThemedEmptyState()

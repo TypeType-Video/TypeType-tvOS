@@ -22,7 +22,7 @@ enum LiveTypeTypeBackupCategory: String, CaseIterable, Identifiable {
     case .history: return String(localized: "History")
     case .playlists: return String(localized: "Playlists")
     case .watchLater: return String(localized: "Watch later")
-    case .favorites: return String(localized: "Favorites")
+    case .favorites: return String(localized: "Liked videos")
     case .progress: return String(localized: "Playback progress")
     case .searchHistory: return String(localized: "Search history")
     case .savedPlaylists: return String(localized: "Saved playlists")

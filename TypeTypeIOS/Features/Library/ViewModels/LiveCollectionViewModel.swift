@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 @MainActor
@@ -34,16 +35,24 @@ final class LiveCollectionViewModel: ObservableObject {
   @Published private(set) var errorMessage: String?
 
   private let service: LiveLibraryServiceProtocol
+  private let reactions: LiveVideoReactions?
+  private var likes: AnyCancellable?
   private var loadGeneration = 0
 
   init(
     kind: LiveLibraryCollectionKind,
     seed: [LiveLibraryVideo] = [],
-    service: LiveLibraryServiceProtocol
+    service: LiveLibraryServiceProtocol,
+    reactions: LiveVideoReactions? = nil
   ) {
     self.kind = kind
     _videos = Published(initialValue: seed)
     self.service = service
+    self.reactions = reactions
+    guard kind == .favorites else { return }
+    likes = reactions?.likesChanged.sink { [weak self] in
+      Task { await self?.reloadIfShown() }
+    }
   }
 
   var displayedVideos: [LiveLibraryVideo] {
@@ -68,6 +77,10 @@ final class LiveCollectionViewModel: ObservableObject {
       state = .loaded
     }
     await reload()
+  }
+
+  private func reloadIfShown() async {
+    if state != .idle { await reload() }
   }
 
   func reload() async {
@@ -116,6 +129,7 @@ final class LiveCollectionViewModel: ObservableObject {
       switch kind {
       case .favorites:
         try await service.removeFavorite(videoURL: video.url)
+        reactions?.likeRemoved(video.url)
       case .watchLater:
         try await service.removeWatchLater(videoURL: video.url)
       }

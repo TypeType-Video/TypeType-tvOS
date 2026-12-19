@@ -9,15 +9,8 @@ extension LiveVideoQuickActionsModifier {
       Divider()
     }
 
-    Button {
-      Task { await viewModel.toggleFavorite() }
-    } label: {
-      Label(
-        viewModel.isFavorite
-          ? "Remove from Favorites"
-          : "Add to Favorites",
-        systemImage: viewModel.isFavorite ? "heart.slash" : "heart"
-      )
+    LiveReactionMenuButtons(reaction: viewModel.reaction, offersDislike: viewModel.offersDislike) { reaction in
+      Task { await viewModel.toggle(reaction) }
     }
 
     Button {
@@ -81,7 +74,7 @@ extension LiveVideoQuickActionsModifier {
     Divider()
     if let onNotInterested {
       Button(action: onNotInterested) {
-        Label("Not interested", systemImage: "hand.thumbsdown")
+        Label("Not interested", systemImage: "minus.circle")
       }
       .accessibilityHint("Removes this video from your recommendations")
     }

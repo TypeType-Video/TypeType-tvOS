@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 @MainActor
@@ -18,15 +19,20 @@ final class LivePlaylistsViewModel: ObservableObject {
 
   private let playlistsService: LivePlaylistsServiceProtocol
   private let libraryService: LiveLibraryServiceProtocol
+  private var likes: AnyCancellable?
   private var reloadGeneration = 0
   private var lastFailure: String?
 
   init(
     playlistsService: LivePlaylistsServiceProtocol,
-    libraryService: LiveLibraryServiceProtocol
+    libraryService: LiveLibraryServiceProtocol,
+    reactions: LiveVideoReactions? = nil
   ) {
     self.playlistsService = playlistsService
     self.libraryService = libraryService
+    likes = reactions?.likesChanged.sink { [weak self] in
+      Task { await self?.reloadLikes() }
+    }
   }
 
   func prepare() async {
@@ -58,6 +64,13 @@ final class LivePlaylistsViewModel: ObservableObject {
     } else {
       state = .loaded
     }
+  }
+
+  private func reloadLikes() async {
+    guard state != .idle else { return }
+    let generation = reloadGeneration
+    guard let loaded = try? await libraryService.favorites(), generation == reloadGeneration else { return }
+    favorites = loaded.map(\.libraryVideo)
   }
 
   private func load<Value>(

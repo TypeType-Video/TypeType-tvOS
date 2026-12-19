@@ -10,7 +10,7 @@ struct LiveYouTubeImportCountsView: View {
       count("Subscriptions", counts.subscriptions)
       count("Playlists", counts.playlists)
       count("Playlist videos", counts.playlistItems)
-      count("Favorites", counts.favorites)
+      count("Liked videos", counts.favorites)
       count("Watch later", counts.watchLater)
       count("History", counts.history)
     }
@@ -38,7 +38,7 @@ struct LiveYouTubeImportReportView: View {
       result("Subscriptions", report.subscriptions)
       result("Playlists", report.playlists)
       result("Playlist videos", report.playlistItems)
-      result("Favorites", report.favorites)
+      result("Liked videos", report.favorites)
       result("Watch later", report.watchLater)
       result("History", report.history)
       ForEach(report.warnings, id: \.self) {

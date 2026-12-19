@@ -57,11 +57,11 @@ struct LiveVideoEngagementView: View {
         metric(count: video.viewCount, symbol: "eye.fill")
           .liveGlassChip()
       }
-      if likeCount >= 0 {
+      if likeCount > 0 {
         metric(count: likeCount, symbol: "hand.thumbsup.fill")
           .liveGlassChip()
       }
-      if dislikeCount >= 0 {
+      if dislikeCount > 0 {
         metric(count: dislikeCount, symbol: "hand.thumbsdown.fill")
           .liveGlassChip()
       }

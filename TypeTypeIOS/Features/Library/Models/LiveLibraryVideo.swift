@@ -49,16 +49,23 @@ enum LiveLibraryCollectionKind: String, Identifiable {
   var title: String {
     switch self {
     case .favorites:
-      return String(localized: "Favorites")
+      return String(localized: "Liked videos")
     case .watchLater:
       return String(localized: "Watch later")
+    }
+  }
+
+  var emptyTitle: String {
+    switch self {
+    case .favorites: String(localized: "No liked videos")
+    case .watchLater: String(localized: "Nothing to watch later")
     }
   }
 
   var symbol: String {
     switch self {
     case .favorites:
-      return "heart.fill"
+      return "hand.thumbsup.fill"
     case .watchLater:
       return "clock.badge.plus"
     }

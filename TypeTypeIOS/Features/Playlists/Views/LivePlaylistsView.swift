@@ -22,7 +22,8 @@ struct LivePlaylistsView: View {
     _viewModel = StateObject(
       wrappedValue: LivePlaylistsViewModel(
         playlistsService: coordinator.dependencies.playlistsService,
-        libraryService: coordinator.dependencies.libraryService
+        libraryService: coordinator.dependencies.libraryService,
+        reactions: coordinator.dependencies.videoReactions
       )
     )
   }

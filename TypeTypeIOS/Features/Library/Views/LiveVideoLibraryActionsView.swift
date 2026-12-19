@@ -18,6 +18,7 @@ struct LiveVideoLibraryActionsView: View {
       wrappedValue: LiveVideoLibraryActionsViewModel(
         video: video,
         library: dependencies.libraryService,
+        reactions: dependencies.videoReactions,
         playlistService: dependencies.playlistsService
       )
     )
@@ -29,9 +30,11 @@ struct LiveVideoLibraryActionsView: View {
       actionsRow(spacing: 18)
       actionsRow(spacing: 10)
       actionsRow(spacing: 4)
+      ScrollView(.horizontal, showsIndicators: false) { actionsRow(spacing: 8) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .disabled(viewModel.isBusy)
+    .sensoryFeedback(.selection, trigger: viewModel.reaction) { _, _ in !viewModel.isLoading }
     .sheet(isPresented: $createsPlaylist) {
       LivePlaylistEditorSheet(
         title: "New playlist",
@@ -95,13 +98,24 @@ struct LiveVideoLibraryActionsView: View {
   private func actionsRow(spacing: CGFloat) -> some View {
     HStack(spacing: spacing) {
       iconButton(
-        systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
-        label: viewModel.isFavorite ? "Favorited" : "Favorite",
-        isActive: viewModel.isFavorite
+        systemImage: viewModel.reaction == .like ? "hand.thumbsup.fill" : "hand.thumbsup",
+        label: viewModel.reaction == .like ? "Liked" : "Like",
+        isActive: viewModel.reaction == .like
       ) {
-        Task { await viewModel.toggleFavorite() }
+        Task { await viewModel.toggle(.like) }
       }
-      .accessibilityIdentifier("live.video.favorite")
+      .accessibilityIdentifier("live.video.like")
+
+      if viewModel.offersDislike {
+        iconButton(
+          systemImage: viewModel.reaction == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown",
+          label: viewModel.reaction == .dislike ? "Disliked" : "Dislike",
+          isActive: viewModel.reaction == .dislike
+        ) {
+          Task { await viewModel.toggle(.dislike) }
+        }
+        .accessibilityIdentifier("live.video.dislike")
+      }
 
       iconButton(
         systemImage: viewModel.isInWatchLater
@@ -151,7 +165,7 @@ struct LiveVideoLibraryActionsView: View {
 
   private func iconButton(
     systemImage: String,
-    label: String,
+    label: LocalizedStringKey,
     isActive: Bool,
     action: @escaping () -> Void
   ) -> some View {
@@ -160,6 +174,7 @@ struct LiveVideoLibraryActionsView: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
+    .accessibilityAddTraits(isActive ? .isSelected : [])
   }
 
   private func iconLabel(

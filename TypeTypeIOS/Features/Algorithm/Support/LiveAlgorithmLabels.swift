@@ -7,7 +7,7 @@ enum LiveAlgorithmLabels {
     case "shorts_history": String(localized: "Shorts history")
     case "events": String(localized: "Interactions")
     case "search": String(localized: "Search history")
-    case "favorites": String(localized: "Favorites")
+    case "favorites": String(localized: "Liked videos")
     case "watch_later": String(localized: "Watch later")
     case "subscriptions": String(localized: "Subscriptions")
     case "blocked": String(localized: "Blocked content")

@@ -27,6 +27,7 @@ struct LiveTwitchWatchMoreMenu: View {
       wrappedValue: LiveVideoLibraryActionsViewModel(
         video: video,
         library: dependencies.libraryService,
+        reactions: dependencies.videoReactions,
         playlistService: dependencies.playlistsService
       )
     )
@@ -34,10 +35,9 @@ struct LiveTwitchWatchMoreMenu: View {
 
   var body: some View {
     Menu {
-      Button(
-        viewModel.isFavorite ? "Remove from Favorites" : "Add to Favorites",
-        systemImage: viewModel.isFavorite ? "heart.fill" : "heart"
-      ) { Task { await viewModel.toggleFavorite() } }
+      LiveReactionMenuButtons(reaction: viewModel.reaction, offersDislike: viewModel.offersDislike) { reaction in
+        Task { await viewModel.toggle(reaction) }
+      }
       Button(
         viewModel.isInWatchLater ? "Remove from Watch later" : "Watch later",
         systemImage: viewModel.isInWatchLater ? "clock.badge.checkmark" : "clock"

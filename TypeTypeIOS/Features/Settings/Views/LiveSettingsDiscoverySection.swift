@@ -16,7 +16,7 @@ struct LiveSettingsDiscoverySection: View {
           ("history", "History", .system("clock.arrow.circlepath")),
           ("playlists", "Playlists", .system("music.note.list")),
           ("watch-later", "Watch later", .system("clock")),
-          ("favorites", "Favorites", .system("heart")),
+          ("favorites", "Liked videos", .system("hand.thumbsup")),
         ],
         help: "The page TypeType opens on after sign-in."
       )
