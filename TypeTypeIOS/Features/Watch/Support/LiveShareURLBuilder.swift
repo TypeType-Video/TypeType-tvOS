@@ -25,7 +25,7 @@ enum LiveShareURLBuilder {
     }
     components.path = "\(basePath)/watch"
     components.queryItems = [
-      URLQueryItem(name: "v", value: sourceURL),
+      URLQueryItem(name: "v", value: LivePluginLink.watchParameter(for: sourceURL) ?? sourceURL),
     ]
     components.fragment = nil
     return components.url ?? source

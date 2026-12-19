@@ -3,7 +3,9 @@ import SwiftUI
 extension LiveSearchView {
   func submitSearch(_ value: String? = nil) {
     let serverURL = coordinator.dependencies.serverStore.selectedServer()?.baseURL
-    guard let destination = LiveSearchLink.destination(for: value ?? viewModel.query, serverURL: serverURL) else {
+    guard let destination = LiveSearchLink.destination(
+      for: value ?? viewModel.query, serverURL: serverURL, plugins: viewModel.services
+    ) else {
       Task { await viewModel.submit(value) }
       return
     }

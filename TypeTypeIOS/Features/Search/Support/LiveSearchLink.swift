@@ -1,8 +1,8 @@
 import Foundation
 
 enum LiveSearchLink {
-  static func destination(for input: String, serverURL: URL?) -> LiveMediaLinkDestination? {
-    url(from: input).flatMap { LiveMediaLinkResolver.destination(for: $0, serverURL: serverURL) }
+  static func destination(for input: String, serverURL: URL?, plugins: [VideoService] = []) -> LiveMediaLinkDestination? {
+    url(from: input).flatMap { LiveMediaLinkResolver.destination(for: $0, serverURL: serverURL, plugins: plugins) }
   }
 
   // Bare video IDs stay searches: any 11-letter word would otherwise open a video.

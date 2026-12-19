@@ -14,7 +14,8 @@ extension RootCoordinator {
     self.pendingIncomingURL = nil
     guard let destination = LiveMediaLinkResolver.destination(
       for: pendingIncomingURL,
-      serverURL: selectedServer?.baseURL
+      serverURL: selectedServer?.baseURL,
+      plugins: dependencies.serviceSelection.services
     ) else {
       return nil
     }
