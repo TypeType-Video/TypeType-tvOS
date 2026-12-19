@@ -3,25 +3,15 @@ import XCTest
 @testable import TypeTypeIOS
 
 final class LiveLocalNotificationPosterTests: XCTestCase {
-  func testOnlyUnreadItemsNewerThanTheMarkArePostedOldestFirst() throws {
-    let items = try [
-      notification(id: "old", createdAt: 100, read: false),
-      notification(id: "read", createdAt: 300, read: true),
-      notification(id: "newer", createdAt: 400, read: false),
-      notification(id: "new", createdAt: 250, read: false),
-    ]
+  func testAQuietAlertGoesToNotificationCenterOnly() throws {
+    let item = try notification(id: "n1", createdAt: 1, read: false)
 
-    let fresh = LiveLocalNotificationPoster.fresh(items, after: 200)
+    let loud = LiveLocalNotificationPoster.request(for: item).content
+    let quiet = LiveLocalNotificationPoster.request(for: item, quietly: true).content
 
-    XCTAssertEqual(fresh.map(\.id), ["new", "newer"])
-  }
-
-  func testABurstIsCappedToTheNewest() throws {
-    let items = try (1...9).map { try notification(id: "n\($0)", createdAt: Int64($0), read: false) }
-
-    let fresh = LiveLocalNotificationPoster.fresh(items, after: 0)
-
-    XCTAssertEqual(fresh.map(\.id), ["n5", "n6", "n7", "n8", "n9"])
+    XCTAssertEqual(LiveLocalNotificationPoster.presentation(of: loud), [.banner, .list, .sound])
+    XCTAssertEqual(LiveLocalNotificationPoster.presentation(of: quiet), [.list])
+    XCTAssertNil(quiet.sound)
   }
 
   func testTheRequestOpensTheVideoThroughTheTypeTypeLink() throws {
@@ -51,7 +41,12 @@ final class LiveLocalNotificationPosterTests: XCTestCase {
     let request = LiveLocalNotificationPoster.request(for: item)
     XCTAssertEqual(request.content.title, "Blender is live")
     XCTAssertEqual(request.content.body, "Sculpting a dragon · Art")
-    XCTAssertEqual(request.content.userInfo["url"] as? String, item.deepLinkURL?.absoluteString)
+    let link = try XCTUnwrap((request.content.userInfo["url"] as? String).flatMap(URL.init(string:)))
+    guard case let .video(opened)? = LiveMediaLinkResolver.destination(for: link) else {
+      return XCTFail("A live alert should open the live.")
+    }
+    XCTAssertEqual(opened.twitchLink, .channel("blender_org"))
+    XCTAssertTrue(opened.isLive)
   }
 
   private func notification(id: String, createdAt: Int64, read: Bool) throws -> LiveNotification {
