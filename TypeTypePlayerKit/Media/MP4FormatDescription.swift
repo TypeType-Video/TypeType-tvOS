@@ -26,19 +26,21 @@ public enum MP4FormatDescription {
     case MP4FourCC("hvc1"), MP4FourCC("hev1"):
       codecType = kCMVideoCodecType_HEVC
       atom = "hvcC"
+    case MP4FourCC("vp09"):
+      codecType = kCMVideoCodecType_VP9
+      atom = "vpcC"
     default:
       throw MP4Error.unsupportedCodec(track.codec.description)
     }
-    let extensions = [
-      kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms: [atom: track.configuration],
-    ] as CFDictionary
+    var extensions = track.color?.formatExtensions ?? [:]
+    extensions[kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms] = [atom: track.configuration]
     var description: CMFormatDescription?
     let status = CMVideoFormatDescriptionCreate(
       allocator: kCFAllocatorDefault,
       codecType: codecType,
       width: Int32(track.width),
       height: Int32(track.height),
-      extensions: extensions,
+      extensions: extensions as CFDictionary,
       formatDescriptionOut: &description
     )
     guard status == noErr, let description else { throw MP4MediaError.formatDescription(status) }
