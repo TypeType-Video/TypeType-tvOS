@@ -117,8 +117,7 @@ extension LivePlayerController {
           return
         }
         sabrOfflineRetries = 0
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }

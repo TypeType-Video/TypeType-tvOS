@@ -30,7 +30,7 @@ extension LivePlaybackService {
       return ready
     } catch is CancellationError {
       throw CancellationError()
-    } catch let error as NetworkError where error.isProviderBlock {
+    } catch let error as NetworkError where error.isProviderBlock || LiveVideoBlock(error) != nil {
       throw error
     } catch {
       return try await stream(for: videoURL)

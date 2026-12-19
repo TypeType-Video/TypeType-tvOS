@@ -8,6 +8,7 @@ enum NetworkError: Error {
   case statusCode(Int, String?, code: String? = nil)
   case plugin(LivePluginFailure)
   case providerBlocked(LiveProviderBlock)
+  case unavailable(LiveVideoBlock)
   case decoding
   case transport
 }
@@ -29,6 +30,8 @@ extension NetworkError: LocalizedError {
       return String(localized: "The request failed (\(status)).")
     case let .plugin(failure):
       return failure.message
+    case let .unavailable(block):
+      return block.message
     case .transport, .providerBlocked:
       return LiveUserError(self).message
     }
@@ -42,6 +45,7 @@ extension NetworkError: CustomStringConvertible {
       return "HTTP \(status) code=\(code ?? "-") \(message ?? "")"
     case let .plugin(failure): return "HTTP \(failure.status) code=\(failure.code) plugin=\(failure.plugin ?? "-")"
     case let .providerBlocked(block): return "HTTP 503 provider blocked recovering=\(block.isRecovering)"
+    case let .unavailable(block): return "unavailable reason=\(block.reason.rawValue) account=\(block.needsYouTubeAccount)"
     case .missingServerURL: return "missingServerURL"
     case .invalidURL: return "invalidURL"
     case .missingAccessToken: return "missingAccessToken"

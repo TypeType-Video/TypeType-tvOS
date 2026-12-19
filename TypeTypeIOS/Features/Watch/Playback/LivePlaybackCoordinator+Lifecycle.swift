@@ -112,6 +112,14 @@ extension LivePlaybackCoordinator {
       }
       self.prewarmNextQueueSession()
     }
+    next.onUnavailable = { [weak self, weak next] in
+      guard let self, self.controller === next,
+        self.playbackGeneration == generation
+      else {
+        return
+      }
+      self.skipUnavailable()
+    }
     next.onMetadataResolved = { [weak self, weak next] resolved in
       guard let self, self.controller === next,
         self.playbackGeneration == generation

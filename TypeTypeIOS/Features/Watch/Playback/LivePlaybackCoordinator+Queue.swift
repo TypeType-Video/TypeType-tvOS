@@ -91,6 +91,13 @@ extension LivePlaybackCoordinator {
     startAutoplayCountdown(.queue(nextIndex), seconds: seconds)
   }
 
+  // The queue goes on by itself, but never wraps around: a list nobody can play must not ask the server forever.
+  func skipUnavailable() {
+    let next = queue.currentIndex + 1
+    guard queue.isActive, queue.videos.indices.contains(next) else { return }
+    startAutoplayCountdown(.queue(next), seconds: Self.unavailableSkipSeconds)
+  }
+
   private func startAutoplayCountdown(_ target: LivePendingAutoplay, seconds: Int) {
     guard seconds > 0 else {
       commitAutoplay(target)

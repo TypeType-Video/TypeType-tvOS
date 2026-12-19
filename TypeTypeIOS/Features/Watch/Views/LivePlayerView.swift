@@ -112,7 +112,7 @@ struct LivePlayerView: View {
       )
     )
     .overlay(alignment: .top) {
-      if !showsFullscreenLayout,
+      if !showsFullscreenLayout, controller.videoBlock == nil,
         let remaining = coordinator.autoplayCountdownRemaining {
         HStack(spacing: 10) {
           Text("Next video in \(remaining)s")

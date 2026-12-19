@@ -54,8 +54,7 @@ extension LivePlayerController {
         return
       } catch {
         Self.logPreparationFailure(error)
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }

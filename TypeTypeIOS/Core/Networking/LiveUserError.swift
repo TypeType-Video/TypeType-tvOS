@@ -11,6 +11,9 @@ enum LiveUserError: Equatable {
   case ageRestricted
   case privateContent
   case contentUnavailable
+  case regionBlocked
+  case paidContent
+  case premiereNotStarted
   case signInAgain
   case twitchRelink
   case twitchNotLinked
@@ -36,6 +39,8 @@ enum LiveUserError: Equatable {
       self = .signInAgain
     case .providerBlocked:
       self = .providerBlocked
+    case let .unavailable(block):
+      self = block.userError
     default:
       self = .other
     }
@@ -52,6 +57,9 @@ enum LiveUserError: Equatable {
     case "age_restricted": .ageRestricted
     case "private_content": .privateContent
     case "content_unavailable": .contentUnavailable
+    case "geographic_restriction": .regionBlocked
+    case "paid_content": .paidContent
+    case "scheduled_premiere": .premiereNotStarted
     case "twitch_token_rejected": .twitchRelink
     case "twitch_not_linked": .twitchNotLinked
     case "twitch_disabled": .twitchDisabled
@@ -96,6 +104,9 @@ enum LiveUserError: Equatable {
     case .ageRestricted: String(localized: "This video is age-restricted.")
     case .privateContent: String(localized: "This video is private.")
     case .contentUnavailable: String(localized: "This content is no longer available.")
+    case .regionBlocked: String(localized: "This video is not available in the country of this instance.")
+    case .paidContent: String(localized: "This video is paid. It only plays where it was bought or rented.")
+    case .premiereNotStarted: String(localized: "This premiere has not started yet. Come back later.")
     case .signInAgain: String(localized: "Sign in again to continue.")
     case .twitchRelink: String(localized: "Twitch no longer accepts the linked account. Link it again in Linked accounts.")
     case .twitchNotLinked: String(localized: "Link a Twitch account to do this.")
