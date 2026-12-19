@@ -115,6 +115,22 @@ final class LiveShelfHomeLoaderTests: XCTestCase {
     XCTAssertEqual(alone.featured.map(\.id), ["t1"])
   }
 
+  func testStartedVideosStayOutOfTheRecommendations() async throws {
+    let rows = [
+      HomeRecommendationRow(id: "c", title: "Continue", reason: "continue", videoURLs: [Self.video("started").url]),
+      HomeRecommendationRow(id: "t", title: "Jazz", reason: "topic", videoURLs: [Self.video("new").url]),
+    ]
+    let home = try await LiveShelfHomeLoader(sources: LiveShelfHomeLoader.Sources(
+      recommendations: {
+        HomeRecommendationsPage(items: [Self.video("started"), Self.video("new")], nextCursor: nil, hasMore: false, rows: rows)
+      },
+      history: { [] }, subscriptionFeed: { [] }, trending: { _ in [] }, watchLater: { [] }, favorites: { [] },
+      settings: { var settings = LiveSettings(); settings.hideContinueWatching = true; return settings }
+    )).load()
+    XCTAssertEqual(home.featured.map(\.id), ["new"])
+    XCTAssertEqual(home.shelves.map(\.id), [])
+  }
+
   @MainActor
   func testThePreparedPageComesByItself() async {
     var loads = 0

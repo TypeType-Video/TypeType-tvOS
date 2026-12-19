@@ -14,11 +14,12 @@ final class LiveHomeViewModel: ObservableObject {
   @Published private(set) var offersNotInterested = false
   @Published var isPreparing = false
   @Published private(set) var showsTrending = false
+  @Published private(set) var rows: [HomeRecommendationRow] = []
 
   @Published private(set) var services: [VideoService]
 
   private let service: HomeFeedServiceProtocol
-  private let imagePipeline: TypeTypeImagePipeline
+  let imagePipeline: TypeTypeImagePipeline
   private let historyService: LiveHistoryServiceProtocol
   private let settingsService: LiveSettingsServiceProtocol
   private let serviceSelection: LiveServiceSelection
@@ -210,17 +211,9 @@ final class LiveHomeViewModel: ObservableObject {
     }
   }
 
-  private func prefetchThumbnails(for items: [LiveVideoItem]) {
-    for item in items.prefix(8) {
-      guard let url = LiveImageURLResolver.resolve(item.thumbnail) else { continue }
-      Task.detached(priority: .utility) { [imagePipeline] in
-        _ = await imagePipeline.image(for: url, maxPixelSize: 640)
-      }
-    }
-  }
-
   func applyInitial(_ page: HomeRecommendationsPage) {
     videos = []
+    rows = []
     isPreparing = false
     showsTrending = false
     offersNotInterested = page.comesFromRecommender
@@ -228,13 +221,14 @@ final class LiveHomeViewModel: ObservableObject {
   }
 
   private func append(_ page: HomeRecommendationsPage) {
-    videos = Self.uniqueVisibleVideos(videos + page.items)
-    prefetchThumbnails(for: page.items)
+    let suggestions = page.suggestions
+    videos = Self.uniqueVisibleVideos(videos + suggestions)
+    rows = HomeRecommendationRow.merging(rows, with: page.rows ?? [])
+    prefetchThumbnails(for: suggestions)
     nextCursor = page.nextCursor
     canLoadMore = page.hasMore && page.nextCursor?.isEmpty == false
-    state = videos.isEmpty && continueWatching.isEmpty
+    state = videos.isEmpty && continueWatching.isEmpty && !canLoadMore
       ? .empty
       : .loaded
   }
-
 }

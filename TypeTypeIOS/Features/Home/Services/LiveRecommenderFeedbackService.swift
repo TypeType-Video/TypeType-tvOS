@@ -3,6 +3,7 @@ import Foundation
 protocol LiveRecommenderFeedbackServiceProtocol {
   func refuse(_ video: LiveVideoItem, reason: LiveRefusalReason?) async throws -> String
   func withdraw(id: String) async throws
+  func ratePage(_ opinion: LivePageOpinion) async throws
 }
 
 final class LiveRecommenderFeedbackService: LiveRecommenderFeedbackServiceProtocol {
@@ -14,13 +15,28 @@ final class LiveRecommenderFeedbackService: LiveRecommenderFeedbackServiceProtoc
 
   func refuse(_ video: LiveVideoItem, reason: LiveRefusalReason?) async throws -> String {
     let payload = LiveRecommenderFeedbackPayload(
+      kind: "video",
+      verdict: "not_for_me",
       videoUrl: video.url,
       reason: reason?.rawValue,
       title: video.title.isEmpty ? nil : String(video.title.prefix(300)),
       channelName: video.uploaderName.isEmpty ? nil : String(video.uploaderName.prefix(300)),
       thumbnailUrl: video.thumbnailURL.isEmpty || video.thumbnailURL.count > 500 ? nil : video.thumbnailURL
     )
-    return try await apiClient.request(
+    return try await send(payload)
+  }
+
+  func ratePage(_ opinion: LivePageOpinion) async throws {
+    _ = try await send(LiveRecommenderFeedbackPayload(
+      kind: "page",
+      verdict: opinion.suits ? "good" : "bad",
+      reason: opinion.reason?.rawValue,
+      comment: opinion.comment.isEmpty ? nil : String(opinion.comment.prefix(1_000))
+    ))
+  }
+
+  private func send(_ payload: LiveRecommenderFeedbackPayload) async throws -> String {
+    try await apiClient.request(
       APIEndpoint(
         path: "/recommendations/feedback",
         method: .post,
@@ -44,13 +60,14 @@ final class LiveRecommenderFeedbackService: LiveRecommenderFeedbackServiceProtoc
 }
 
 private struct LiveRecommenderFeedbackPayload: Encodable {
-  let kind = "video"
-  let verdict = "not_for_me"
-  let videoUrl: String
-  let reason: String?
-  let title: String?
-  let channelName: String?
-  let thumbnailUrl: String?
+  let kind: String
+  let verdict: String
+  var videoUrl: String?
+  var reason: String?
+  var comment: String?
+  var title: String?
+  var channelName: String?
+  var thumbnailUrl: String?
 }
 
 private struct LiveRecommenderFeedbackEntry: Decodable {

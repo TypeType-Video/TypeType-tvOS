@@ -116,4 +116,6 @@ private final class RecommenderFeedbackStub: LiveRecommenderFeedbackServiceProto
     if let withdrawError { throw withdrawError }
     withdrawn.append(id)
   }
+
+  func ratePage(_ opinion: LivePageOpinion) async throws {}
 }

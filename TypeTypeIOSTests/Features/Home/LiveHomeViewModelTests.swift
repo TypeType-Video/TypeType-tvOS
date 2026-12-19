@@ -229,6 +229,26 @@ final class LiveHomeViewModelTests: XCTestCase {
     XCTAssertFalse(viewModel.canLoadMore)
   }
 
+  func testShelvesFollowTheRowsAndLeaveTheStartedVideosOut() async {
+    let started = LiveVideoItemFixture.make(id: "started", url: "https://video.test/started")
+    let topic = LiveVideoItemFixture.make(id: "topic", url: "https://video.test/topic")
+    let rows = [
+      HomeRecommendationRow(id: "c", title: "Continue", reason: "continue", videoURLs: [started.url]),
+      HomeRecommendationRow(id: "t", title: "Jazz", reason: "topic", videoURLs: [topic.url, "https://video.test/blocked"]),
+    ]
+    let viewModel = makeModel(HomeFeedStub(results: [
+      .success(HomeRecommendationsPage(items: [started, topic], nextCursor: nil, hasMore: false, rows: rows)),
+    ]))
+    await viewModel.reload()
+    XCTAssertEqual(viewModel.videos, [topic])
+    XCTAssertTrue(viewModel.offersCategories)
+    XCTAssertEqual(
+      viewModel.shelves(of: viewModel.videos),
+      [LiveRecommendationShelf(id: "t", title: "Jazz", reason: "topic", videos: [topic])]
+    )
+    XCTAssertEqual(viewModel.shelves(of: []), [])
+  }
+
   private func makeModel(
     _ service: HomeFeedStub, trending: ((Int) async throws -> [LiveVideoItem])? = nil
   ) -> LiveHomeViewModel {

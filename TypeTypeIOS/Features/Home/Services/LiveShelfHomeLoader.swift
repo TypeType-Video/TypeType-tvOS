@@ -103,7 +103,7 @@ final class LiveShelfHomeLoader {
     let blocked = await blockedSets.value ?? LiveBlockedSets()
     func allowed(_ videos: [LiveVideoItem]?) -> [LiveVideoItem] { blocked.filter(videos ?? []) }
     let isPreparing = !visibility.hideHomeRecommendations && recommendedResult?.value?.isPreparing == true
-    let recommendedVideos = visibility.hideHomeRecommendations || isPreparing ? [] : allowed(recommendedResult?.value?.items)
+    let recommendedVideos = visibility.hideHomeRecommendations || isPreparing ? [] : allowed(recommendedResult?.value?.suggestions)
     let followedVideos = isPreparing ? allowed(feedResult.value).filter { !$0.isShortFormContent } : []
     let trendingVideos = allowed(first?.value)
     let source = [recommendedVideos, followedVideos, trendingVideos].first { !$0.isEmpty } ?? []
