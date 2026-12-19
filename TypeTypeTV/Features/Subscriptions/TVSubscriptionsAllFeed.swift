@@ -13,14 +13,17 @@ struct TVSubscriptionsAllFeed: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 32) {
-      if let hides = model.hidesWatched, !model.videos.isEmpty {
-        Button { Task { await model.setHidesWatched(!hides) } } label: {
-          Label(hides ? "Show watched videos" : "Hide watched videos", systemImage: hides ? "eye" : "eye.slash")
+      HStack(spacing: 24) {
+        TVSubscriptionGroupMenu(model: model)
+        if let hides = model.hidesWatched, !model.videos.isEmpty {
+          Button { Task { await model.setHidesWatched(!hides) } } label: {
+            Label(hides ? "Show watched videos" : "Hide watched videos", systemImage: hides ? "eye" : "eye.slash")
+          }
+          .buttonStyle(.tvPill)
+          .accessibilityIdentifier("tv.subscriptions.watched")
         }
-        .buttonStyle(.tvPill)
-        .padding(.horizontal, TVDimens.safeStart)
-        .accessibilityIdentifier("tv.subscriptions.watched")
       }
+      .padding(.horizontal, TVDimens.safeStart)
       feed.environment(\.tvMenuPlace, .subscriptions)
         .environment(\.tvFocusTarget, hold.focusTarget(in: .subscriptions))
     }
@@ -30,7 +33,11 @@ struct TVSubscriptionsAllFeed: View {
   @ViewBuilder
   private var feed: some View {
     if model.videos.isEmpty, model.state == .loading || model.state == .idle {
-      ProgressView().frame(maxWidth: .infinity).padding(.top, 120)
+      if let wait = model.feedWait {
+        TVSubscriptionsWaiting(wait: wait, channels: model.channels)
+      } else {
+        ProgressView().frame(maxWidth: .infinity).padding(.top, 120)
+      }
     } else if case let .failed(message) = model.state, model.videos.isEmpty {
       TVScreenFailure(message: message) { Task { await model.reload() } }
     } else if model.videos.isEmpty {
