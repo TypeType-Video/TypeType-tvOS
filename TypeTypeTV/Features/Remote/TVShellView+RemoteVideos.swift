@@ -54,7 +54,7 @@ extension TVShellView {
 
   private func start(_ video: LiveVideoItem) {
     menuRequest = nil
-    if playing != nil { coordinator.dependencies.playbackCoordinator.open(video) } else { playing = video }
+    if playing != nil { coordinator.dependencies.playbackCoordinator.open(video) } else { playing = TVPlayback(video) }
   }
 
   func enqueue(_ queued: LiveRemoteQueuedVideo, next: Bool) {

@@ -9,7 +9,7 @@ extension TVShellView {
   var twitchTab: some View {
     if let twitch = twitchService {
       NavigationStack(path: $paths.twitch) {
-        TVTwitchView(service: twitch, account: coordinator.dependencies.twitchAccountService, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchView(service: twitch, account: coordinator.dependencies.twitchAccountService, onPlay: { playing = TVPlayback($0) }) { push($0) }
           .navigationDestination(for: TVRoute.self, destination: destination)
       }
       .environment(\.tvContentFocusRequest, contentFocus[.twitch] ?? 0)
@@ -23,11 +23,11 @@ extension TVShellView {
     if let twitch = twitchService {
       switch route {
       case let .channel(login):
-        TVTwitchChannelScreen(login: login, service: twitch, account: coordinator.dependencies.twitchAccountService, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchChannelScreen(login: login, service: twitch, account: coordinator.dependencies.twitchAccountService, onPlay: { playing = TVPlayback($0) }) { push($0) }
       case let .game(slug, name):
-        TVTwitchStreamsScreen(title: Text(verbatim: name), load: { try await twitch.gameStreams(slug: slug, after: $0, language: LiveTwitchLanguages.current).streams }, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchStreamsScreen(title: Text(verbatim: name), load: { try await twitch.gameStreams(slug: slug, after: $0, language: LiveTwitchLanguages.current).streams }, onPlay: { playing = TVPlayback($0) }) { push($0) }
       case let .tag(tag):
-        TVTwitchStreamsScreen(title: Text("\(tag) lives"), load: { try await twitch.tagStreams(tag: tag, after: $0, language: LiveTwitchLanguages.current) }, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchStreamsScreen(title: Text("\(tag) lives"), load: { try await twitch.tagStreams(tag: tag, after: $0, language: LiveTwitchLanguages.current) }, onPlay: { playing = TVPlayback($0) }) { push($0) }
       case .linkAccount:
         if let account = coordinator.dependencies.twitchAccountService { TVTwitchLinkScreen(service: account) }
       }
@@ -42,7 +42,7 @@ extension TVShellView {
         video: video,
         dependencies: coordinator.dependencies,
         refresh: playbackEnded,
-        onPlay: { video, _ in playing = video },
+        onPlay: { playing = TVPlayback($0, at: $1) },
         onOpen: { open($0) },
         onOpenChannel: { openChannel($0) }
       )
@@ -55,7 +55,7 @@ extension TVShellView {
       twitchDestination(route)
     case let .twitchSearch(query):
       if let twitch = twitchService {
-        TVTwitchSearchScreen(query: query, service: twitch, onPlay: { playing = $0 }) { push($0) }
+        TVTwitchSearchScreen(query: query, service: twitch, onPlay: { playing = TVPlayback($0) }) { push($0) }
       }
     }
   }

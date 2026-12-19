@@ -53,6 +53,10 @@ final class LiveVideoDetailViewModel: ObservableObject {
     return Double(resumeSeconds) / Double(video.duration)
   }
 
+  var wasWatched: Bool {
+    (resumeSeconds ?? 0) > 0 && resumeFraction == nil && video.duration > 0
+  }
+
   func load() async {
     guard !isLoading else { return }
     isLoading = true

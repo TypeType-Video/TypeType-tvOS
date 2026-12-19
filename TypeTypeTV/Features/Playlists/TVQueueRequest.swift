@@ -37,8 +37,9 @@ extension LivePublicPlaylistViewModel {
 
 extension TVShellView {
   func play(_ request: TVQueueRequest) {
-    playing = coordinator.dependencies.playbackCoordinator.startQueue(
+    let playback = coordinator.dependencies.playbackCoordinator
+    playing = playback.startQueue(
       title: request.title, videos: request.videos, startingAt: request.start, shuffle: request.shuffle, more: request.more
-    )
+    ).map { TVPlayback($0) }
   }
 }

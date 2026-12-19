@@ -5,7 +5,7 @@ struct TVShellView: View {
   @State var tab = TVTab.home
   @State var paths = TVTabPaths()
   @State private var subscriptionsReset = 0
-  @State var playing: LiveVideoItem?
+  @State var playing: TVPlayback?
   @State var playbackEnded = 0
   @State var menuRequest: TVVideoMenuRequest?
   @State var screensaver = false
@@ -46,7 +46,7 @@ struct TVShellView: View {
           refresh: playbackEnded,
           previewsAllowed: tab == .home && paths.home.isEmpty && playing == nil,
           onOpen: { open($0) },
-          onPlay: { playing = $0 }
+          onPlay: { playing = TVPlayback($0) }
         )
         .navigationDestination(for: TVRoute.self, destination: destination)
       }
@@ -101,7 +101,7 @@ struct TVShellView: View {
     .disabled(menuRequest != nil)
     .environment(\.tvContentScrolled) { scrolled in if contentScrolled != scrolled { contentScrolled = scrolled } }
     .onChange(of: tab) { _, _ in contentScrolled = false }
-    .modifier(TVShellJournal(tab: tab, depths: paths.depths, playing: playing?.canonicalID, menu: menuRequest?.video.canonicalID))
+    .modifier(TVShellJournal(tab: tab, depths: paths.depths, playing: playing?.video.canonicalID, menu: menuRequest?.video.canonicalID))
     .background(TVTabReselect(menuReturns: backReturns, onReselect: returnToRoot) {
       TVJournal.note("tabs", "menu on bar returns focus to \(tab) content")
       contentFocus[tab, default: 0] += 1
@@ -111,7 +111,7 @@ struct TVShellView: View {
       if let request = menuRequest {
         TVVideoMenuPanel(
           request: request, dependencies: coordinator.dependencies,
-          onPlay: { menuRequest = nil; playing = request.video },
+          onPlay: { menuRequest = nil; playing = TVPlayback(request.video) },
           onOpenChannel: { menuRequest = nil; openChannel(request.video.uploaderURL) },
           onClose: { menuRequest = nil }
         )
@@ -122,7 +122,9 @@ struct TVShellView: View {
     .background(TVPalette.ink.ignoresSafeArea())
     .environment(\.liveReactions, coordinator.dependencies.reactions)
     .environment(\.tvServices, coordinator.dependencies.serviceSelection)
-    .modifier(TVClockScreensaver(allowed: playing == nil && menuRequest == nil, showing: $screensaver))
+    .modifier(TVScreensaverHost(
+      allowed: playing == nil && menuRequest == nil, showing: $screensaver, homeFeed: coordinator.dependencies.homeFeedService
+    ))
     .environment(\.livePrewarm) { video in
       coordinator.dependencies.playbackPrewarmer?.prewarm(video)
     }
@@ -132,8 +134,8 @@ struct TVShellView: View {
       coordinator.dependencies.playbackCoordinator.applySettings(settings)
       coordinator.dependencies.watchProgress.thresholdPercent = settings.watchedThresholdPercent ?? 0
     }
-    .fullScreenCover(item: $playing) { video in
-      TVPlayerScreen(video: video, playback: coordinator.dependencies.playbackCoordinator, dependencies: coordinator.dependencies,
+    .fullScreenCover(item: $playing) { request in
+      TVPlayerScreen(video: request.video, start: request.start, playback: coordinator.dependencies.playbackCoordinator, dependencies: coordinator.dependencies,
                      onOpenChannel: { url in Task { openChannel(url) } },
                      onOpenPlaylist: { playlist in Task { push(.playlist(playlist)) } }) {
         playing = nil

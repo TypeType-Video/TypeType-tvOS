@@ -12,6 +12,7 @@ struct TVDetailHeader: View {
   @Environment(\.tvServices) private var services
   var focus: FocusState<TVDetailFocus?>.Binding
   let onPlay: () -> Void
+  let onStartOver: () -> Void
   let onPlaylists: () -> Void
   let onChannel: (() -> Void)?
 
@@ -62,10 +63,15 @@ struct TVDetailHeader: View {
   }
 
   private func buttons(_ video: LiveVideoItem) -> some View {
-    HStack(spacing: 20) {
+    let offersStartOver = !video.isLive && model.resumeFraction != nil
+    return HStack(spacing: 20) {
       Button(action: onPlay) { Label(playTitle(video), systemImage: "play.fill") }
         .buttonStyle(.tvPillEmphasized)
         .focused(focus, equals: .play)
+      if offersStartOver {
+        Button(action: onStartOver) { Label("Start over", systemImage: "arrow.counterclockwise") }
+          .buttonStyle(.tvPill)
+      }
       toggle(actions.isInWatchLater, on: ("Saved", "bookmark.fill"), off: ("Watch later", "bookmark")) {
         Task { await actions.toggleWatchLater() }
       }
@@ -80,15 +86,22 @@ struct TVDetailHeader: View {
         }
         .disabled(engagement.isLoading || engagement.isChanging)
       }
-      Button(action: onPlaylists) { Label("Playlists", systemImage: "text.badge.plus") }
+      Button(action: onPlaylists) { secondary("Playlists", "text.badge.plus", iconOnly: offersStartOver) }
         .buttonStyle(.tvPill)
+        .accessibilityLabel("Playlists")
         .focused(focus, equals: .playlists)
         .disabled(!actions.isPrepared)
       if let onChannel {
-        Button(action: onChannel) { Label("Channel", systemImage: "person.crop.circle") }
+        Button(action: onChannel) { secondary("Channel", "person.crop.circle", iconOnly: offersStartOver) }
           .buttonStyle(.tvPill)
+          .accessibilityLabel("Channel")
       }
     }
+  }
+
+  @ViewBuilder
+  private func secondary(_ title: LocalizedStringKey, _ systemImage: String, iconOnly: Bool) -> some View {
+    if iconOnly { Image(systemName: systemImage) } else { Label(title, systemImage: systemImage) }
   }
 
   private func thumb(
@@ -129,7 +142,7 @@ struct TVDetailHeader: View {
 
   private func meta(_ video: LiveVideoItem) -> String {
     var parts: [String] = []
-    if video.viewCount > 0 { parts.append(LiveVideoMetadataFormatter.views(video.viewCount)) }
+    if video.viewCount > 0 { parts.append(LiveVideoMetadataFormatter.audience(video)) }
     let published = LiveVideoMetadataFormatter.publication(video)
     if !published.isEmpty { parts.append(published) }
     if video.duration > 0 { parts.append(LiveVideoMetadataFormatter.duration(video.duration)) }

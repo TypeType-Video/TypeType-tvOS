@@ -29,7 +29,7 @@ struct TVRemoteQueueNotice: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-    .padding(.top, 60)
+    .padding(.top, 330)
     .padding(.trailing, TVDimens.safeStart)
     .allowsHitTesting(false)
     .animation(.easeOut(duration: 0.2), value: remote.announcement)

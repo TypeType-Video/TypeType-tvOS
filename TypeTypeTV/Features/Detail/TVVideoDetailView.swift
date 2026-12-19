@@ -6,7 +6,7 @@ struct TVVideoDetailView: View {
   @StateObject private var engagement: LiveVideoEngagementViewModel
   @State private var pickingPlaylist = false
   let refresh: Int
-  let onPlay: (LiveVideoItem, Int64?) -> Void
+  let onPlay: (LiveVideoItem, TimeInterval?) -> Void
   let onOpen: (LiveVideoItem) -> Void
   let onOpenChannel: (String) -> Void
   @FocusState private var focus: TVDetailFocus?
@@ -17,7 +17,7 @@ struct TVVideoDetailView: View {
     video: LiveVideoItem,
     dependencies: AppDependencies,
     refresh: Int,
-    onPlay: @escaping (LiveVideoItem, Int64?) -> Void,
+    onPlay: @escaping (LiveVideoItem, TimeInterval?) -> Void,
     onOpen: @escaping (LiveVideoItem) -> Void,
     onOpenChannel: @escaping (String) -> Void
   ) {
@@ -39,7 +39,7 @@ struct TVVideoDetailView: View {
         VStack(alignment: .leading, spacing: 64) {
           TVDetailHeader(
             model: model, actions: actions, engagement: engagement, focus: $focus,
-            onPlay: play, onPlaylists: { pickingPlaylist = true },
+            onPlay: play, onStartOver: { onPlay(model.video, 0) }, onPlaylists: { pickingPlaylist = true },
             onChannel: model.video.uploaderURL.isEmpty ? nil : { onOpenChannel(model.video.uploaderURL) }
           )
           if !model.chapters.isEmpty { chapters }
@@ -72,7 +72,7 @@ struct TVVideoDetailView: View {
   }
 
   private func play() {
-    onPlay(model.video, model.resumeFraction == nil ? nil : model.resumeSeconds)
+    onPlay(model.video, model.wasWatched ? 0 : nil)
   }
 
   private var chapters: some View {
@@ -82,7 +82,7 @@ struct TVVideoDetailView: View {
         LazyHStack(alignment: .top, spacing: 40) {
           ForEach(model.chapters) { chapter in
             VStack(alignment: .leading, spacing: 16) {
-              Button(action: play) {
+              Button { onPlay(model.video, TimeInterval(chapter.startTimeSeconds)) } label: {
                 ZStack(alignment: .bottomLeading) {
                   TVRemoteImage(url: chapter.previewURL.flatMap(URL.init(string:)) ?? model.video.thumbnail)
                   Text(verbatim: TVTime.label(TimeInterval(chapter.startTimeSeconds)))

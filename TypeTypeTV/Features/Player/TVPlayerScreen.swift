@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TVPlayerScreen: View {
   let video: LiveVideoItem
+  var start: TimeInterval?
   @ObservedObject var playback: LivePlaybackCoordinator
   let dependencies: AppDependencies
   var onOpenChannel: (String) -> Void = { _ in }
@@ -26,7 +27,7 @@ struct TVPlayerScreen: View {
         .id(ObjectIdentifier(controller))
       }
     }
-    .onAppear { playback.open(video) }
+    .onAppear { playback.open(video, at: start) }
     .onDisappear { LiveDisplayMode.reset() }
   }
 
