@@ -7,14 +7,13 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
   @Published private(set) var offersDislike = false
   @Published private(set) var isInWatchLater = false
   @Published private(set) var isWatched = false
-  @Published private(set) var playlists: [LivePlaylist] = []
   @Published private(set) var isBusy = false
 
   let video: LiveVideoItem
   private let library: LiveLibraryServiceProtocol
   private let reactions: LiveVideoReactions
   private let history: LiveHistoryServiceProtocol
-  private let playlistsService: LivePlaylistsServiceProtocol
+  let playlistsService: LivePlaylistsServiceProtocol
   private let contentControls: LiveContentControlsServiceProtocol
   private let hiddenVideos: LiveHiddenVideos
   private let toasts: LiveToastCenter
@@ -38,7 +37,6 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
     do {
       async let reactionRequest: Void = reactions.load(video.url)
       async let watchLaterRequest = library.watchLater()
-      async let playlistRequest = playlistsService.playlists()
       async let historyRequest = history.history(
         query: video.title,
         from: nil,
@@ -49,12 +47,10 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
       let result = try await (
         reactionRequest,
         watchLaterRequest,
-        playlistRequest,
         historyRequest
       )
       isInWatchLater = result.1.contains { $0.url == video.url }
-      playlists = result.2
-      historyItem = result.3.first { $0.url == video.url }
+      historyItem = result.2.first { $0.url == video.url }
       isWatched = historyItem != nil
       isPrepared = true
     } catch is CancellationError {
@@ -87,18 +83,6 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
           ? "Added to Watch later"
           : "Removed from Watch later"
       )
-    }
-  }
-
-  func addToPlaylist(_ playlist: LivePlaylist) async {
-    await perform {
-      let detail = try await playlistsService.playlist(id: playlist.id)
-      guard !detail.videos.contains(where: { $0.url == video.url }) else {
-        presentMessage("Already in \(playlist.name)")
-        return
-      }
-      _ = try await playlistsService.addVideo(id: playlist.id, video: video)
-      presentMessage("Added to \(playlist.name)")
     }
   }
 

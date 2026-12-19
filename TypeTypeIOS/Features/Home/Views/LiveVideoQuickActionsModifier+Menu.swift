@@ -26,9 +26,13 @@ extension LiveVideoQuickActionsModifier {
       )
     }
 
-    playlistMenu
+    Button {
+      presentsPlaylists = true
+    } label: {
+      Label("Save to playlist", systemImage: "rectangle.stack.badge.plus")
+    }
 
-    LivePlayOnTVMenu(video: viewModel.video) { playbackCoordinator.controller?.pause() }
+    LivePlayOnTVButton(video: viewModel.video) { presentsTVs = true }
 
     Button {
       Task { await viewModel.toggleWatched() }
@@ -115,26 +119,6 @@ extension LiveVideoQuickActionsModifier {
       } label: {
         Label("Add to queue", systemImage: "text.badge.plus")
       }
-    }
-  }
-
-  private var playlistMenu: some View {
-    Menu {
-      if viewModel.playlists.isEmpty {
-        Text(
-          viewModel.isPrepared
-            ? "No custom playlists"
-            : "Loading playlists..."
-        )
-      } else {
-        ForEach(viewModel.playlists) { playlist in
-          Button(playlist.name, systemImage: "rectangle.stack.badge.plus") {
-            Task { await viewModel.addToPlaylist(playlist) }
-          }
-        }
-      }
-    } label: {
-      Label("Add to playlist", systemImage: "rectangle.stack.badge.plus")
     }
   }
 

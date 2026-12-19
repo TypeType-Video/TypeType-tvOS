@@ -10,6 +10,8 @@ struct LiveVideoRemoval {
 struct LiveVideoQuickActionsModifier: ViewModifier {
   @StateObject var viewModel: LiveVideoQuickActionsViewModel
   @State var presentsDownload = false
+  @State var presentsPlaylists = false
+  @State var presentsTVs = false
   @State var presentsShareChoice = false
   @State var shareSheetURL: URL?
   @ObservedObject var deArrowStore: LiveDeArrowStore
@@ -55,6 +57,12 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
             }
         )
       )
+      .sheet(isPresented: $presentsPlaylists) {
+        LivePlaylistPickerSheet(video: viewModel.video, service: dependencies.playlistsService)
+      }
+      .sheet(isPresented: $presentsTVs) {
+        LivePlayOnTVSheet(video: viewModel.video, toasts: dependencies.toasts) { playbackCoordinator.controller?.pause() }
+      }
       .sheet(isPresented: $presentsDownload) {
         LiveDownloadSheet(
           video: viewModel.video,

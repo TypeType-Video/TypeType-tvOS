@@ -11,7 +11,7 @@ struct LiveTwitchWatchMoreMenu: View {
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   @ObservedObject private var coordinator: LivePlaybackCoordinator
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
-  @State private var createsPlaylist = false
+  @State private var presentsPlaylists = false
   @State private var presentsDownload = false
   @State private var presentsQueue = false
   @StateObject private var alerts = LiveTwitchLiveAlertsModel()
@@ -27,8 +27,7 @@ struct LiveTwitchWatchMoreMenu: View {
       wrappedValue: LiveVideoLibraryActionsViewModel(
         video: video,
         library: dependencies.libraryService,
-        reactions: dependencies.videoReactions,
-        playlistService: dependencies.playlistsService
+        reactions: dependencies.videoReactions
       )
     )
   }
@@ -42,7 +41,7 @@ struct LiveTwitchWatchMoreMenu: View {
         viewModel.isInWatchLater ? "Remove from Watch later" : "Watch later",
         systemImage: viewModel.isInWatchLater ? "clock.badge.checkmark" : "clock"
       ) { Task { await viewModel.toggleWatchLater() } }
-      playlistMenu
+      Button("Save to playlist", systemImage: "rectangle.stack.badge.plus") { presentsPlaylists = true }
       if let shareURL {
         ShareLink(item: shareURL) { Label("Share", systemImage: "square.and.arrow.up") }
       }
@@ -55,7 +54,7 @@ struct LiveTwitchWatchMoreMenu: View {
           Task { await alerts.set(login, notifies: !on, account: account) }
         }
       }
-      LivePlayOnTVMenu(video: video) { coordinator.controller?.pause() }
+      LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
       LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
       if offersQueue, !coordinator.queue.videos.isEmpty {
         Button("Up next", systemImage: "list.and.film") { presentsQueue = true }
@@ -71,12 +70,8 @@ struct LiveTwitchWatchMoreMenu: View {
     .disabled(viewModel.isBusy)
     .accessibilityLabel(Text("More actions"))
     .accessibilityIdentifier("live.twitch.more")
-    .sheet(isPresented: $createsPlaylist) {
-      LivePlaylistEditorSheet(title: "New playlist", actionTitle: "Create") { name, description in
-        Task {
-          if await viewModel.createPlaylist(name: name, description: description) { createsPlaylist = false }
-        }
-      }
+    .sheet(isPresented: $presentsPlaylists) {
+      LivePlaylistPickerSheet(video: video, service: dependencies.playlistsService)
     }
     .sheet(isPresented: $presentsDownload) { LiveDownloadSheet(video: video, dependencies: dependencies) }
     .sheet(isPresented: $presentsQueue) { LivePlaybackQueueSheet(coordinator: coordinator) }
@@ -92,24 +87,6 @@ struct LiveTwitchWatchMoreMenu: View {
     .task(id: extrasEnabled) {
       guard extrasEnabled, let account = dependencies.twitchAccountService else { return }
       await alerts.load(account)
-    }
-  }
-
-  private var playlistMenu: some View {
-    Menu {
-      if viewModel.playlists.isEmpty {
-        Text("No custom playlists")
-      } else {
-        ForEach(viewModel.playlists) { playlist in
-          Button(playlist.name, systemImage: viewModel.contains(playlist) ? "checkmark.circle.fill" : "circle") {
-            Task { await viewModel.toggle(playlist) }
-          }
-        }
-      }
-      Divider()
-      Button("New playlist...", systemImage: "plus") { createsPlaylist = true }
-    } label: {
-      Label("Save to playlist", systemImage: "rectangle.stack.badge.plus")
     }
   }
 

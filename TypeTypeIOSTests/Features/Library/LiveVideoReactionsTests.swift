@@ -26,7 +26,7 @@ final class LiveVideoReactionsTests: XCTestCase {
     let reactions = reactions(client())
     let model = LiveVideoLibraryActionsViewModel(
       video: LiveVideoItemFixture.make(url: url), library: LiveLibraryServiceStub(),
-      reactions: reactions, playlistService: LivePlaylistsServiceStub()
+      reactions: reactions
     )
     try await reactions.toggle(.dislike, for: url)
     XCTAssertEqual(model.reaction, .dislike)
