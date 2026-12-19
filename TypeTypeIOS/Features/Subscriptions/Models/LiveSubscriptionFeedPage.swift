@@ -33,9 +33,11 @@ struct LiveSubscriptionFeedPage: Decodable, Equatable {
 struct LiveSubscriptionFeedPreparing: Decodable {
   let code: String
   let retryAfterMilliseconds: Int64
+  let progress: LiveFeedWait?
 
   private enum CodingKeys: String, CodingKey {
     case code
+    case progress
     case retryAfterMilliseconds = "retryAfterMs"
   }
 }

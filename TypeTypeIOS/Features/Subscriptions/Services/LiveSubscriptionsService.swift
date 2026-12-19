@@ -6,6 +6,12 @@ protocol LiveSubscriptionsServiceProtocol {
     nextPage: String?,
     filter: LiveSubscriptionFilter
   ) async throws -> LiveSubscriptionFeedPage
+  // Called on every answer that says the server is still reading the first feed. Throwing stops the wait.
+  func feed(
+    nextPage: String?,
+    filter: LiveSubscriptionFilter,
+    onWait: (LiveFeedWait?) async throws -> Void
+  ) async throws -> LiveSubscriptionFeedPage
   func subscribe(
     channelURL: String,
     name: String,
@@ -23,6 +29,14 @@ protocol LiveSubscriptionsServiceProtocol {
 }
 
 extension LiveSubscriptionsServiceProtocol {
+  func feed(
+    nextPage: String?,
+    filter: LiveSubscriptionFilter,
+    onWait: (LiveFeedWait?) async throws -> Void
+  ) async throws -> LiveSubscriptionFeedPage {
+    try await feed(nextPage: nextPage, filter: filter)
+  }
+
   func feed(
     nextPage: String?,
     filter: LiveSubscriptionFilter
@@ -73,7 +87,7 @@ extension LiveSubscriptionsServiceProtocol {
 final class LiveSubscriptionsService:
   LiveSubscriptionsServiceProtocol {
   let apiClient: APIClient
-  private let decoder = JSONDecoder()
+  let decoder = JSONDecoder()
 
   init(apiClient: APIClient) {
     self.apiClient = apiClient
@@ -94,76 +108,7 @@ final class LiveSubscriptionsService:
     nextPage: String? = nil,
     filter: LiveSubscriptionFilter = .all
   ) async throws -> LiveSubscriptionFeedPage {
-    if filter == .shorts { return try await shorts(page: nextPage) }
-    var queryItems = [
-      URLQueryItem(name: "limit", value: "30"),
-    ]
-    if let nextPage, !nextPage.isEmpty {
-      queryItems.append(
-        URLQueryItem(name: "cursor", value: nextPage)
-      )
-    }
-    switch filter {
-    case .all, .shorts:
-      break
-    case .ungrouped:
-      queryItems.append(
-        URLQueryItem(name: "ungrouped", value: "true")
-      )
-    case let .group(id, _):
-      queryItems.append(
-        URLQueryItem(name: "groupId", value: id)
-      )
-    }
-    let endpoint = APIEndpoint(
-      path: "/subscriptions/feed",
-      method: .get,
-      queryItems: queryItems,
-      requiresAuth: true,
-      timeoutInterval: 90
-    )
-
-    for _ in 0..<20 {
-      try Task.checkCancellation()
-      let data = try await apiClient.requestData(endpoint)
-      if let page = try? decoder.decode(
-        LiveSubscriptionFeedPage.self,
-        from: data
-      ) {
-        return page
-      }
-      guard let preparing = try? decoder.decode(
-        LiveSubscriptionFeedPreparing.self,
-        from: data
-      ), preparing.code == "subscription_feed_preparing"
-      else {
-        throw NetworkError.decoding
-      }
-      let delay = min(
-        max(preparing.retryAfterMilliseconds, 100),
-        5_000
-      )
-      try await Task.sleep(
-        for: .milliseconds(delay)
-      )
-    }
-    throw NetworkError.transport
-  }
-
-  // Pages are numbered here, where the video feed hands out cursors.
-  private func shorts(page: String?) async throws -> LiveSubscriptionFeedPage {
-    let endpoint = APIEndpoint(
-      path: "/subscriptions/shorts",
-      method: .get,
-      queryItems: [
-        URLQueryItem(name: "page", value: page.flatMap(Int.init).map(String.init) ?? "0"),
-        URLQueryItem(name: "limit", value: "30"),
-        URLQueryItem(name: "blended", value: "true"),
-      ],
-      requiresAuth: true,
-      timeoutInterval: 90
-    )
-    return try await apiClient.request(endpoint, as: LiveSubscriptionFeedPage.self)
+    try await feed(nextPage: nextPage, filter: filter) { _ in }
   }
 
   func subscribe(
