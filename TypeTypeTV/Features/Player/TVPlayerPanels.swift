@@ -83,7 +83,7 @@ struct TVPlayerPanel: View {
     case .chapters:
       TVPlayerChapterRows(controller: controller, session: session)
     case .comments:
-      TVCommentRows(comments: comments, threads: threads, voice: voice)
+      TVCommentRows(comments: comments, translations: comments.translations, threads: threads, voice: voice)
     case .captionStyle:
       TVCaptionStyleRows(controller: controller)
     case .queue:
