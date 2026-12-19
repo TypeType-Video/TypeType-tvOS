@@ -7,14 +7,14 @@ extension LiveMediaLinkResolver {
     .video(
       LiveVideoItem(
         id: url.absoluteString,
-        title: "Video",
+        title: "",
         url: url.absoluteString,
         thumbnailURL: "",
         uploaderName: "",
         uploaderURL: "",
         uploaderAvatarURL: "",
         duration: 0,
-        viewCount: 0,
+        viewCount: -1,
         uploadDate: "",
         uploaded: 0,
         streamType: "VIDEO_STREAM",

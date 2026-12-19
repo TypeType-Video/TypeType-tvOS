@@ -33,7 +33,7 @@ struct LiveVideoLibraryActionsView: View {
       ScrollView(.horizontal, showsIndicators: false) { actionsRow(spacing: 8) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .disabled(viewModel.isBusy)
+    .disabled(viewModel.isBusy || video.title.isEmpty)
     .sensoryFeedback(.selection, trigger: viewModel.reaction) { _, _ in !viewModel.isLoading }
     .sheet(isPresented: $createsPlaylist) {
       LivePlaylistEditorSheet(

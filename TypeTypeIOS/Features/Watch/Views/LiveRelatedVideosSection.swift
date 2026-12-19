@@ -7,6 +7,7 @@ struct LiveRelatedVideosSection: View, Equatable {
   let deArrowStore: LiveDeArrowStore
   let dependencies: AppDependencies
   let onSelect: (LiveVideoItem) -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   // Same reason as the comments below: a player tick redraws the page, not this list.
   static func == (lhs: Self, rhs: Self) -> Bool {
@@ -32,21 +33,7 @@ struct LiveRelatedVideosSection: View, Equatable {
   private func list(_ videos: [LiveVideoItem]) -> some View {
     if !videos.isEmpty {
       VStack(alignment: .leading, spacing: 14) {
-        HStack(alignment: .center) {
-          Text("Up next")
-            .font(.title3.weight(.bold))
-          Spacer()
-          HStack(spacing: 8) {
-            Text("Autoplay")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-            Toggle("Autoplay", isOn: autoplayBinding)
-              .toggleStyle(.switch)
-              .controlSize(.small)
-              .labelsHidden()
-          }
-          .accessibilityIdentifier("live.video.upnext.autoplay")
-        }
+        header
 
         // A plain stack, like the comments below it: lazy rows rebuilt above the reader move the whole page.
         VStack(spacing: 14) {
@@ -61,6 +48,28 @@ struct LiveRelatedVideosSection: View, Equatable {
         }
       }
       .accessibilityIdentifier("live.player.related")
+    }
+  }
+
+  private var header: some View {
+    let large = dynamicTypeSize.isAccessibilitySize
+    let layout = large
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .center))
+    return layout {
+      Text("Up next")
+        .font(.title3.weight(.bold))
+      if !large { Spacer() }
+      HStack(spacing: 8) {
+        Text("Autoplay")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+        Toggle("Autoplay", isOn: autoplayBinding)
+          .toggleStyle(.switch)
+          .controlSize(.small)
+          .labelsHidden()
+      }
+      .accessibilityIdentifier("live.video.upnext.autoplay")
     }
   }
 }

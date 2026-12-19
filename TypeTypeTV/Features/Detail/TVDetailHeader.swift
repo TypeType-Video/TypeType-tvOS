@@ -21,12 +21,17 @@ struct TVDetailHeader: View {
       if let label = model.category ?? (services?.service(hosting: video.url) ?? VideoService.hosting(video.url))?.name {
         Text(verbatim: label.uppercased()).font(TVType.label).tracking(3.6).foregroundStyle(TVPalette.accent)
       }
-      Text(verbatim: video.title)
-        .font(TVType.display).foregroundStyle(TVPalette.textHigh).lineLimit(2)
-        .frame(width: 1000, alignment: .leading)
+      if video.title.isEmpty {
+        Capsule().fill(TVPalette.surfaceRaised).frame(width: 720, height: 64).accessibilityHidden(true)
+      } else {
+        Text(verbatim: video.title)
+          .font(TVType.display).foregroundStyle(TVPalette.textHigh).lineLimit(2)
+          .frame(width: 1000, alignment: .leading)
+      }
       HStack(spacing: 20) {
         TVServiceBadge(url: video.url)
         if video.isLive { TVBadge(text: String(localized: "LIVE"), tone: .service) }
+        if !video.isLive, video.isPostLive { TVBadge(text: String(localized: "STREAMED"), tone: .plain) }
         if let height = model.bestHeight, height >= 720 { TVBadge(text: height >= 2_160 ? "4K" : "HD", tone: .plain) }
         Text(verbatim: meta(video)).font(TVType.meta).foregroundStyle(TVPalette.textMid)
       }
