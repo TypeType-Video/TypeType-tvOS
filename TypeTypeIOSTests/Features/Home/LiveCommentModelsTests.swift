@@ -47,4 +47,16 @@ final class LiveCommentModelsTests: XCTestCase {
     XCTAssertFalse(item.displayText.contains("<br>"))
     XCTAssertFalse(item.displayText.contains("&quot;"))
   }
+
+  func testDisplayTextDecodesNumericEntities() {
+    let item = comment(
+      publishedAt: nil,
+      text: "Marques&#39; &#34;big enough&#34; arc &#x27;ok&#x27;&nbsp;&lt;3"
+    )
+    XCTAssertEqual(item.displayText, "Marques' \"big enough\" arc 'ok' <3")
+  }
+
+  func testDisplayTextDecodesEscapedAmpersandOnlyOnce() {
+    XCTAssertEqual(comment(publishedAt: nil, text: "&amp;#34;").displayText, "&#34;")
+  }
 }

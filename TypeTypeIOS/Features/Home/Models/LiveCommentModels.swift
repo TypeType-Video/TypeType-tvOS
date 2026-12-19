@@ -51,19 +51,9 @@ struct LiveCommentItem: Decodable, Equatable, Hashable, Identifiable {
       with: "",
       options: .regularExpression
     )
-    let entities: [(String, String)] = [
-      ("&nbsp;", " "),
-      ("&quot;", "\""),
-      ("&#39;", "'"),
-      ("&apos;", "'"),
-      ("&lt;", "<"),
-      ("&gt;", ">"),
-      ("&amp;", "&"),
-    ]
-    for (entity, replacement) in entities {
-      value = value.replacingOccurrences(of: entity, with: replacement)
-    }
-    return value
+    // Shared single-pass decoder: covers numeric references (&#34;, &#x27;) the old fixed list missed.
+    value = LiveDescriptionTextFormatter.decodingHTMLEntities(in: value)
+    return value.replacingOccurrences(of: "\u{00A0}", with: " ")
   }
 
   private enum CodingKeys: String, CodingKey {
