@@ -67,7 +67,7 @@ struct TVTwitchView: View {
     }
     .tvReportsScroll()
     .tvContentEdges()
-    .onChange(of: languages) { _, _ in Task { await streams.reload() } }
+    .onChange(of: languages) { _, _ in Task { await streams.restart() } }
     .task {
       async let categories: Void = games.prepare()
       async let lives: Void = streams.prepare()
@@ -130,8 +130,22 @@ struct TVTwitchPaged<Item: Identifiable & Decodable, Content: View>: View where 
         Text(empty).font(TVType.body).foregroundStyle(TVPalette.textMid)
           .frame(maxWidth: .infinity, minHeight: 160)
       } else {
-        content()
+        VStack(alignment: .leading, spacing: 24) {
+          if let failure = list.refreshFailure { TVTwitchRefreshFailure(message: failure) }
+          content()
+        }
       }
     }
+  }
+}
+
+struct TVTwitchRefreshFailure: View {
+  let message: String
+
+  var body: some View {
+    Label { Text(verbatim: message) } icon: { Image(systemName: "exclamationmark.triangle") }
+      .font(TVType.meta)
+      .foregroundStyle(TVPalette.textMid)
+      .accessibilityElement(children: .combine)
   }
 }

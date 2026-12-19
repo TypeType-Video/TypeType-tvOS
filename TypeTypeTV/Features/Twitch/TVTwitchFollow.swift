@@ -4,25 +4,24 @@ struct TVTwitchFollowButton: View {
   let login: String
   let account: LiveTwitchAccountServiceProtocol
   let onRoute: (TVRoute) -> Void
-  @State private var linked: Bool?
-  @State private var state: LiveTwitchFollowState?
-  @State private var pending = false
-  @State private var failed = false
-  @State private var lookupFailed = false
-  @State private var checking = false
+  @StateObject private var model = LiveTwitchFollowModel()
 
   var body: some View {
     HStack(spacing: 24) {
-      if linked == false {
+      if model.needsRelink {
+        Button { onRoute(.twitch(.linkAccount)) } label: { Label("Link again", systemImage: "exclamationmark.triangle.fill") }
+          .buttonStyle(.tvPill)
+          .accessibilityHint(Text("Twitch no longer accepts the linked account. Link it again in Linked accounts."))
+      } else if model.linked == false {
         Button { onRoute(.twitch(.linkAccount)) } label: { Label("Follow", systemImage: "heart") }
           .buttonStyle(.tvPill)
           .accessibilityHint(Text("Link a Twitch account to follow channels."))
-      } else if let state {
-        Button { Task { await toggle(!state.following) } } label: {
+      } else if let state = model.state {
+        Button { Task { await model.toggle(login: login, account: account) } } label: {
           Label(state.following ? "Following" : "Follow", systemImage: state.following ? "heart.fill" : "heart")
         }
         .buttonStyle(state.following ? .tvPillEmphasized : .tvPill)
-        .disabled(pending)
+        .disabled(model.pending)
         .accessibilityLabel(state.following ? Text("Unfollow") : Text("Follow"))
         if let subscription = state.subscription {
           Label {
@@ -31,43 +30,23 @@ struct TVTwitchFollowButton: View {
             .font(TVType.meta)
             .foregroundStyle(TVPalette.accentSoft)
         }
-      } else if lookupFailed {
-        Button { Task { await lookUp() } } label: { Label("Retry", systemImage: "arrow.clockwise") }
+      } else if model.lookupFailed {
+        Button { Task { await model.load(login: login, account: account) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
           .buttonStyle(.tvPill)
-          .disabled(checking)
+          .disabled(model.checking)
           .accessibilityLabel(Text("Follow state unknown"))
           .accessibilityHint(Text("Checks again whether you follow this channel."))
+      } else if model.checking {
+        Button {} label: { ProgressView() }
+          .buttonStyle(.tvPill)
+          .disabled(true)
+          .accessibilityLabel(Text("Checking whether you follow this channel"))
       }
-      if failed {
+      if model.failed {
         Text("Twitch refused the follow.").font(TVType.meta).foregroundStyle(TVPalette.accentSoft)
       }
     }
-    .task(id: login) { await lookUp() }
-  }
-
-  private func lookUp() async {
-    checking = true
-    defer { checking = false }
-    guard let status = try? await account.account() else { return }
-    linked = status.linked
-    guard status.linked else { return }
-    do {
-      state = try await account.follow(login: login)
-      lookupFailed = false
-    } catch {
-      lookupFailed = state == nil
-    }
-  }
-
-  private func toggle(_ following: Bool) async {
-    pending = true
-    defer { pending = false }
-    do {
-      state = try await account.setFollow(login: login, following: following)
-      failed = false
-    } catch {
-      failed = true
-    }
+    .task(id: login) { await model.load(login: login, account: account) }
   }
 }
 
@@ -75,15 +54,21 @@ struct TVTwitchFollowedRows: View {
   let account: LiveTwitchAccountServiceProtocol
   let onPlay: (LiveVideoItem) -> Void
   let onRoute: (TVRoute) -> Void
-  @State private var linked: Bool?
-  @State private var live: [LiveTwitchStream] = []
-  @State private var videos: [LiveTwitchVideo] = []
-  @State private var channels: [LiveTwitchUser] = []
-  @State private var rejected = false
+  @StateObject private var model = LiveTwitchFollowedModel()
 
   var body: some View {
     VStack(alignment: .leading, spacing: 56) {
-      if rejected {
+      if let failure = model.failure {
+        HStack(spacing: 24) {
+          TVTwitchRefreshFailure(message: failure)
+          Button { Task { await model.load(account) } } label: { Label("Retry", systemImage: "arrow.clockwise") }
+            .buttonStyle(.tvPill)
+            .accessibilityIdentifier("tv.twitch.followed-retry")
+        }
+        .focusSection()
+        .padding(.horizontal, TVDimens.safeStart)
+      }
+      if model.needsRelink {
         VStack(alignment: .leading, spacing: 20) {
           Text("Twitch no longer accepts the linked account. Link it again in Linked accounts.")
             .font(TVType.body)
@@ -96,31 +81,31 @@ struct TVTwitchFollowedRows: View {
         }
         .padding(.horizontal, TVDimens.safeStart)
       }
-      if linked == false {
+      if model.linked == false {
         Button { onRoute(.twitch(.linkAccount)) } label: { Label("Link a Twitch account", systemImage: "person.crop.circle.badge.plus") }
           .buttonStyle(.tvPill)
           .padding(.horizontal, TVDimens.safeStart)
           .accessibilityIdentifier("tv.twitch.link-account")
       }
-      if !live.isEmpty {
+      if !model.live.isEmpty {
         shelf("Live from channels you follow") {
-          ForEach(live) { stream in
+          ForEach(model.live) { stream in
             TVTwitchStreamCard(stream: stream, width: 440) { onPlay(LiveTwitchPlayback.item(live: stream)) }
           }
         }
       }
-      if !videos.isEmpty {
+      if !model.videos.isEmpty {
         shelf("Past broadcasts from channels you follow") {
-          ForEach(videos) { video in
+          ForEach(model.videos) { video in
             TVTwitchMediaTile(title: video.title, previewURL: video.previewURL, duration: video.lengthSeconds, detail: video.owner.name) {
               onPlay(LiveTwitchPlayback.item(video: video))
             }
           }
         }
       }
-      if !channels.isEmpty {
+      if !model.channels.isEmpty {
         shelf("Channels you follow") {
-          ForEach(channels, id: \.login) { user in
+          ForEach(model.channels, id: \.login) { user in
             Button { onRoute(.twitch(.channel(user.login))) } label: {
               VStack(spacing: 14) {
                 TVRemoteImage(url: LiveImageURLResolver.resolve(user.avatarURL))
@@ -135,7 +120,7 @@ struct TVTwitchFollowedRows: View {
         }
       }
     }
-    .task { await load() }
+    .task { await model.load(account) }
   }
 
   private func shelf<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
@@ -148,21 +133,5 @@ struct TVTwitchFollowedRows: View {
       }
       .scrollClipDisabled()
     }
-  }
-
-  private func load() async {
-    guard let status = try? await account.account() else { return }
-    linked = status.linked
-    guard status.linked else { return }
-    do {
-      live = try await account.followedLive(after: nil).items
-    } catch {
-      rejected = LiveUserError(error) == .twitchRelink
-      guard !rejected else { return }
-    }
-    async let followedVideos = try? account.followedVideos(after: nil)
-    async let followedChannels = try? account.followedChannels(after: nil)
-    videos = await followedVideos?.items ?? []
-    channels = await followedChannels?.items ?? []
   }
 }

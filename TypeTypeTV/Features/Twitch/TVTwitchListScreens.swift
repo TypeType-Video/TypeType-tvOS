@@ -33,7 +33,7 @@ struct TVTwitchStreamsScreen: View {
     }
     .tvReportsScroll()
     .tvContentEdges()
-    .onChange(of: languages) { _, _ in Task { await list.reload() } }
+    .onChange(of: languages) { _, _ in Task { await list.restart() } }
     .task { await list.prepare() }
   }
 }

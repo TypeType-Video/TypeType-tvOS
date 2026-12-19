@@ -38,6 +38,9 @@ struct TVTwitchChannelScreen: View {
           Text("This channel could not be found.").font(TVType.body).foregroundStyle(TVPalette.textMid)
             .frame(maxWidth: .infinity, minHeight: 400)
         case let .loaded(channel):
+          if let failure = model.refreshFailure {
+            TVTwitchRefreshFailure(message: failure).padding(.horizontal, TVDimens.safeStart)
+          }
           header(channel).padding(.horizontal, TVDimens.safeStart)
           if let account {
             TVTwitchFollowButton(login: channel.user.login, account: account, onRoute: onRoute).padding(.horizontal, TVDimens.safeStart)
