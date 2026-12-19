@@ -162,5 +162,21 @@
 			<string>%lld résultats</string>
 		</dict>
 	</dict>
+	<key>%lld new videos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld nouvelle vidéo</string>
+			<key>other</key>
+			<string>%lld nouvelles vidéos</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

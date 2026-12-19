@@ -284,6 +284,7 @@ enum LocalizationCatalog {
     "%@, %lld videos",
     "Playback progress",
     "Search history",
+    "Search your history",
     "Saved playlists",
     "Content filters",
     "Preparing backup",

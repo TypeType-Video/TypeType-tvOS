@@ -34,7 +34,7 @@ struct DemoHistoryView: View {
       .background(palette.background)
       .navigationTitle("History")
       .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $searchText, prompt: "Search history")
+      .searchable(text: $searchText, prompt: "Search your history")
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Clear", role: .destructive) {

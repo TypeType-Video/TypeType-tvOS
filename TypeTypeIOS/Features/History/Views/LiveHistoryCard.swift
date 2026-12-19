@@ -30,8 +30,8 @@ struct LiveHistoryCard: View {
     VStack(alignment: .leading, spacing: 9) {
       ZStack(alignment: .bottomLeading) {
         LiveRemoteImage(url: branding.thumbnailURL)
-          .aspectRatio(16 / 9, contentMode: .fill)
           .frame(maxWidth: .infinity)
+          .aspectRatio(16 / 9, contentMode: .fit)
           .clipped()
         ProgressView(value: item.progressFraction)
           .tint(palette.accent)

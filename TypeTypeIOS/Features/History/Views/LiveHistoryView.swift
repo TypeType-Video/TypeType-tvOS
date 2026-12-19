@@ -27,7 +27,7 @@ struct LiveHistoryView: View {
       .searchableWhenActive(
         isActive,
         text: $viewModel.query,
-        prompt: "Search history"
+        prompt: "Search your history"
       )
       .onChange(of: viewModel.query) {
         viewModel.queryDidChange()
