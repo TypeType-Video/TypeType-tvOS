@@ -5,6 +5,10 @@ enum LiveSearchLink {
     url(from: input).flatMap { LiveMediaLinkResolver.destination(for: $0, serverURL: serverURL, plugins: plugins) }
   }
 
+  static func shortLink(in input: String) -> URL? {
+    url(from: input).flatMap { LiveShortLinkService.code(of: $0) == nil ? nil : $0 }
+  }
+
   // Bare video IDs stay searches: any 11-letter word would otherwise open a video.
   static func url(from input: String) -> URL? {
     let value = input.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -19,7 +19,9 @@ extension LiveSearchViewModel {
       }
       return
     }
-    guard LiveSearchLink.destination(for: term, serverURL: nil, plugins: services) == nil else {
+    guard LiveSearchLink.destination(for: term, serverURL: nil, plugins: services) == nil,
+      LiveSearchLink.shortLink(in: term) == nil
+    else {
       suggestions = []
       return
     }
