@@ -11,7 +11,6 @@ struct TVSettingsRows: View {
   @AppStorage(TVDeviceSetting.videoPreviewsKey) var videoPreviews = true
   @AppStorage(TVDeviceSetting.animatedAvatarKey) var animatedAvatar = true
   @AppStorage(TVDeviceSetting.backReturnsKey) var backReturns = false
-  @AppStorage(TVScreensaver.key) var clockScreensaver = true
   @AppStorage(TVChatLayout.key) var chatLayout = TVChatLayout.over.rawValue
   @AppStorage(TVChatDensity.key) var chatDensity = TVChatDensity.medium.rawValue
 
@@ -40,6 +39,7 @@ struct TVSettingsRows: View {
       }
     case .blocked: blocked
     case .performance: performance
+    case .screensaver: TVScreensaverRows(picker: $picker, rowFocus: rowFocus)
     case .remote: TVRemoteSettingsRows()
     case .account: account
     case .linked:

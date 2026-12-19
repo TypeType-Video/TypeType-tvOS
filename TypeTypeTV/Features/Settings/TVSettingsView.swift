@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum TVSettingsGroup: String, CaseIterable, Identifiable {
-  case playback, content, blocked, performance, remote, account, linked, instance, journal, about
+  case playback, content, blocked, performance, screensaver, remote, account, linked, instance, journal, about
 
   var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum TVSettingsGroup: String, CaseIterable, Identifiable {
     case .content: "Content"
     case .blocked: "Blocked channels"
     case .performance: "Performance"
+    case .screensaver: "Screensaver"
     case .remote: "Remote"
     case .account: "Account"
     case .linked: "Linked accounts"
@@ -26,6 +27,7 @@ enum TVSettingsGroup: String, CaseIterable, Identifiable {
     case .content: "square.grid.2x2"
     case .blocked: "nosign"
     case .performance: "bolt"
+    case .screensaver: "moon.stars"
     case .remote: "iphone.radiowaves.left.and.right"
     case .account: "person.crop.circle"
     case .linked: "link"
