@@ -70,23 +70,3 @@ struct TVPlaybackStats: View {
     return max(range.end.seconds - now.seconds, 0)
   }
 }
-
-struct TVSponsorLabel: View {
-  @ObservedObject var controller: LivePlayerController
-
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      if let window = controller.activeSponsorBlockWindow(at: controller.precisePosition) {
-        HStack(spacing: 16) {
-          Circle().fill(TVPalette.accent).frame(width: 18, height: 18)
-          Text(verbatim: LiveSponsorBlockPolicy.title(for: window.segment.category)).font(TVType.title).lineLimit(1)
-        }
-        .foregroundStyle(TVPalette.textHigh)
-        .padding(.horizontal, 28).padding(.vertical, 14)
-        .background(TVPalette.glassStrong, in: Capsule())
-        .transition(.opacity)
-        .accessibilityElement(children: .combine)
-      }
-    }
-  }
-}

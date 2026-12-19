@@ -9,9 +9,9 @@ extension TVPlayerContent {
       }
       VStack(alignment: .trailing, spacing: 20) {
         if session.statsShown { TVPlaybackStats(controller: controller) }
-        if controller.sponsorBlockShowCurrentSegment, session.panel == nil { TVSponsorLabel(controller: controller) }
+        if session.panel == nil { TVSponsorLabel(controller: controller, controlsVisible: session.controlsVisible) }
       }
-      .padding(.trailing, TVDimens.safeStart).padding(.top, 80)
+      .padding(.trailing, TVDimens.safeStart).padding(.top, session.controlsVisible ? 240 : 80)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
       .allowsHitTesting(false)
       if controller.audioOnly { TVAudioOnlyPoster(video: controller.video).transition(.opacity) }
