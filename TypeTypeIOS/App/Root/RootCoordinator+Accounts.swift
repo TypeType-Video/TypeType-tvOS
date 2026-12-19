@@ -20,6 +20,7 @@ extension RootCoordinator {
     guard let target = store.savedAccounts.refreshToken(serverID: server.id, userID: account.userID) else {
       throw AccountSwitchError.signInAgain
     }
+    await dependencies.authService.settleRenewal()
     let previousSnapshot = store.session(forServerID: server.id)
     let previousAccess = store.accessToken(forServerID: server.id)
     let previousRefresh = store.refreshToken(forServerID: server.id)

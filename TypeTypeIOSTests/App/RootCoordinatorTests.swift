@@ -168,6 +168,31 @@ final class RootCoordinatorTests: XCTestCase {
     XCTAssertNotNil(coordinator.connectionError)
   }
 
+  func testOnlyARefusedSessionSignsThePersonOut() async throws {
+    let outcomes: [(NetworkError, RootState)] = [
+      (.transport, .authenticated), (.statusCode(403, nil), .authenticated),
+      (.statusCode(503, nil), .authenticated), (.statusCode(401, nil), .authentication),
+    ]
+    for (failure, expected) in outcomes {
+      let dependencies = try makeDependencies(auth: RootAuthStub(restoreError: failure))
+      let server = try dependencies.serverStore.makeServer(name: "Instance", urlInput: "https://instance.example.test")
+      try? dependencies.serverStore.insert(server)
+      dependencies.serverStore.setSelectedServerID(server.id)
+      dependencies.sessionStore.saveSession(
+        snapshot: SessionSnapshot(
+          serverID: server.id, userID: "user-1", accountIdentifier: nil, publicUsername: "person", role: AuthRole.user.rawValue
+        ),
+        accessToken: "cached-token"
+      )
+
+      let coordinator = RootCoordinator(dependencies: dependencies)
+      await coordinator.selectServer(server)
+
+      XCTAssertEqual(coordinator.state, expected, "\(failure)")
+      XCTAssertEqual(dependencies.sessionStore.accessToken(forServerID: server.id) == nil, expected == .authentication)
+    }
+  }
+
   func testProfileSwitchReplacesServerScopedSession() async throws {
     let profileUser = AuthUser(
       id: "profile-2",
@@ -463,11 +488,14 @@ private final class RootAuthStub: AuthServiceProtocol {
   )
   private let tokenUsers: [String: AuthUser]
   private let restoreResults: [String: AuthSessionResult]
+  private let restoreError: Error?
 
   init(
     tokenUsers: [String: AuthUser] = [:],
-    restoreResults: [String: AuthSessionResult] = [:]
+    restoreResults: [String: AuthSessionResult] = [:],
+    restoreError: Error? = nil
   ) {
+    self.restoreError = restoreError
     self.tokenUsers = tokenUsers
     self.restoreResults = restoreResults
   }
@@ -507,7 +535,8 @@ private final class RootAuthStub: AuthServiceProtocol {
     snapshot: SessionSnapshot,
     accessToken: String
   ) async throws -> AuthSessionResult {
-    restoreResults[accessToken] ?? result
+    if let restoreError { throw restoreError }
+    return restoreResults[accessToken] ?? result
   }
 
   func user(accessToken: String) async throws -> AuthUser {

@@ -37,6 +37,7 @@ extension RootCoordinator {
       dependencies.rssEnabled = metadata.rss?.enabled == true
       dependencies.twitchEnabled = metadata.twitch?.enabled == true
       dependencies.recommenderEnabled = metadata.recommender?.enabled == true
+      dependencies.aiLabelsEnabled = metadata.aiLabels?.enabled == true
       completeAuthentication(result)
     } catch {
       if shouldInvalidateCachedSession(after: error) {
@@ -82,6 +83,7 @@ extension RootCoordinator {
       dependencies.rssEnabled = instance?.rss?.enabled == true
       dependencies.twitchEnabled = instance?.twitch?.enabled == true
       dependencies.recommenderEnabled = instance?.recommender?.enabled == true
+      dependencies.aiLabelsEnabled = instance?.aiLabels?.enabled == true
     } catch {
       if restoresSession, restoreOfflineSession(for: server) {
         connectionError =
@@ -224,9 +226,7 @@ extension RootCoordinator {
   private func shouldInvalidateCachedSession(
     after error: Error
   ) -> Bool {
-    guard case let NetworkError.statusCode(code, _, _) = error else {
-      return false
-    }
-    return code == 401 || code == 403
+    guard case NetworkError.statusCode(401, _, _) = error else { return false }
+    return true
   }
 }

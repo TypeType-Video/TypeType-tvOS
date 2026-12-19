@@ -19,11 +19,17 @@ protocol AuthServiceProtocol {
   ) async throws -> AuthSessionResult
   func user(accessToken: String) async throws -> AuthUser
   func logout() async throws
+  func settleRenewal() async
+}
+
+extension AuthServiceProtocol {
+  func settleRenewal() async {}
 }
 
 final class AuthService: AuthServiceProtocol {
   private let apiClient: APIClient
   private let refreshTokenProvider: () -> String?
+  private let renewal = LiveSessionRenewal()
 
   init(apiClient: APIClient, refreshTokenProvider: @escaping () -> String? = { nil }) {
     self.apiClient = apiClient
@@ -83,6 +89,14 @@ final class AuthService: AuthServiceProtocol {
   }
 
   func refresh() async throws -> String {
+    try await renewal.run { try await self.renewAccessToken() }
+  }
+
+  func settleRenewal() async {
+    await renewal.settle()
+  }
+
+  private func renewAccessToken() async throws -> String {
     guard let refreshToken = refreshTokenProvider() else {
       return try await requestAccessToken(
         path: "/auth/refresh",
