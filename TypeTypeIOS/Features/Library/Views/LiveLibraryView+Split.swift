@@ -7,13 +7,20 @@ extension LiveLibraryView {
     NavigationSplitView {
       List {
         LiveSection {
-          ForEach(LiveLibrarySection.allCases) { item in
+          ForEach(layout.visibleSections) { item in
             sidebarRow(item)
           }
         }
       }
       .liveGroupedList()
       .navigationTitle("Library")
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) {
+          Button { editsSections = true } label: { Image(systemName: "slider.horizontal.3") }
+            .accessibilityLabel("Edit Library sections")
+            .accessibilityIdentifier("live.library.edit")
+        }
+      }
     } detail: {
       NavigationStack {
         sectionContent(section)

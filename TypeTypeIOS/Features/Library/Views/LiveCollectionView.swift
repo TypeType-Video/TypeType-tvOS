@@ -63,7 +63,7 @@ struct LiveCollectionView: View {
       TypeTypeSkeletonList(layout: .cards)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Library unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Library unavailable")
       } description: {
         Text(message)
       } actions: {

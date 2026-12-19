@@ -2,10 +2,11 @@ import SwiftUI
 
 struct LiveLibrarySectionContext: Equatable {
   let value: LiveLibrarySection
+  let sections: [LiveLibrarySection]
   let binding: Binding<LiveLibrarySection>
 
   static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.value == rhs.value
+    lhs.value == rhs.value && lhs.sections == rhs.sections
   }
 }
 
@@ -35,13 +36,14 @@ struct LiveLibrarySectionSwipe: ViewModifier {
             guard abs(value.translation.width)
               > abs(value.translation.height) * 1.25,
               let homeSection,
-              let index = LiveLibrarySection.allCases.firstIndex(of: homeSection)
+              let sections = section?.sections,
+              let index = sections.firstIndex(of: homeSection)
             else { return }
             let target = index + (value.translation.width < 0 ? 1 : -1)
-            guard LiveLibrarySection.allCases.indices.contains(target) else {
+            guard sections.indices.contains(target) else {
               return
             }
-            section?.binding.wrappedValue = LiveLibrarySection.allCases[target]
+            section?.binding.wrappedValue = sections[target]
           }
       )
   }

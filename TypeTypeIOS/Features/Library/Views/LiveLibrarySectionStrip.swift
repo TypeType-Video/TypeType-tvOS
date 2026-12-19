@@ -16,13 +16,14 @@ struct LiveLibraryActionGlass: ViewModifier {
 
 struct LiveLibrarySectionStrip: View {
   @Binding var selection: LiveLibrarySection
+  let sections: [LiveLibrarySection]
+  let onEdit: () -> Void
   @Environment(\.themePalette) private var palette
-  @State private var stripPosition: LiveLibrarySection?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        ForEach(LiveLibrarySection.allCases) { section in
+        ForEach(sections) { section in
           Button {
             withAnimation(.easeInOut(duration: 0.28)) {
               selection = section
@@ -48,19 +49,23 @@ struct LiveLibrarySectionStrip: View {
             section == selection ? [.isSelected] : []
           )
         }
+        Button(action: onEdit) {
+          Image(systemName: "slider.horizontal.3")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.secondary)
+            .frame(width: 44, height: 36)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Edit Library sections")
+        .accessibilityIdentifier("live.library.edit")
       }
-      .padding(.horizontal, 16)
+      .padding(.leading, 16)
+      .padding(.trailing, 24)
       .scrollTargetLayout()
     }
-    .scrollPosition(id: $stripPosition, anchor: .center)
+    .liveLibrarySectionPosition(selection, in: sections, anchor: .center)
     .scrollTargetBehavior(.viewAligned)
-    .onChange(of: selection) { _, newValue in
-      guard stripPosition != newValue else { return }
-      withAnimation(.easeInOut(duration: 0.28)) {
-        stripPosition = newValue
-      }
-    }
-    .onAppear { stripPosition = selection }
     .mask(
       LinearGradient(
         stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04), .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],

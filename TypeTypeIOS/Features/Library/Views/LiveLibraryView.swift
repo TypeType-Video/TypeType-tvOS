@@ -1,34 +1,9 @@
 import SwiftUI
 
-enum LiveLibrarySection: String, CaseIterable, Identifiable {
-  case history, favorites, watchLater, playlists, downloads
-
-  var id: String { rawValue }
-
-  var title: LocalizedStringKey {
-    switch self {
-    case .history: return "History"
-    case .favorites: return "Favorites"
-    case .watchLater: return "Watch later"
-    case .playlists: return "Playlists"
-    case .downloads: return "Downloads"
-    }
-  }
-
-  var systemImage: String {
-    switch self {
-    case .history: return "clock.arrow.circlepath"
-    case .favorites: return "heart"
-    case .watchLater: return "clock"
-    case .playlists: return "rectangle.stack"
-    case .downloads: return "arrow.down.circle"
-    }
-  }
-}
-
 struct LiveLibraryView: View {
   @Environment(\.themePalette) var palette
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @EnvironmentObject var layout: LiveLibraryLayoutStore
   @ObservedObject var coordinator: RootCoordinator
   @Binding var section: LiveLibrarySection
   @StateObject var historyModel: LiveHistoryViewModel
@@ -36,6 +11,7 @@ struct LiveLibraryView: View {
   @StateObject var watchLaterModel: LiveCollectionViewModel
   @State var historyConfirmsClear = false
   @State var createsPlaylist = false
+  @State var editsSections = false
 
   init(coordinator: RootCoordinator, section: Binding<LiveLibrarySection>) {
     self.coordinator = coordinator
@@ -60,19 +36,10 @@ struct LiveLibraryView: View {
     )
   }
 
-  private var sectionIDBinding: Binding<LiveLibrarySection?> {
-    Binding(
-      get: { $section.wrappedValue },
-      set: { newValue in
-        if let newValue { $section.wrappedValue = newValue }
-      }
-    )
-  }
-
   private var pager: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 0) {
-        ForEach(LiveLibrarySection.allCases) { page in
+        ForEach(layout.visibleSections) { page in
           sectionContent(page)
             .containerRelativeFrame(.horizontal)
             .id(page)
@@ -80,7 +47,7 @@ struct LiveLibraryView: View {
       }
       .scrollTargetLayout()
     }
-    .scrollPosition(id: sectionIDBinding)
+    .liveLibrarySectionPosition(section, in: layout.visibleSections) { section = $0 }
     .scrollTargetBehavior(.viewAligned)
     .scrollIndicators(.hidden)
   }
@@ -93,20 +60,25 @@ struct LiveLibraryView: View {
         pagedLayout
       }
     }
+    .sheet(isPresented: $editsSections) {
+      LiveLibraryLayoutSheet(detents: sizeClass == .regular ? [.large] : [.fraction(0.7), .large])
+    }
     .accessibilityIdentifier("live.library.screen")
   }
 
   private var pagedLayout: some View {
     NavigationStack {
       pager
+        // A page that does not scroll stops above the tab bar: without this the system background shows below it.
+        .background(LiveThemeBackground().ignoresSafeArea())
     }
     .environment(
       \.librarySectionContext,
-      LiveLibrarySectionContext(value: section, binding: $section)
+      LiveLibrarySectionContext(value: section, sections: layout.visibleSections, binding: $section)
     )
     .safeAreaInset(edge: .top, spacing: 0) {
       HStack(spacing: 6) {
-        LiveLibrarySectionStrip(selection: $section)
+        LiveLibrarySectionStrip(selection: $section, sections: layout.visibleSections) { editsSections = true }
         sectionAction
           .frame(width: 48, height: 44)
           .font(.title3.weight(.semibold))
