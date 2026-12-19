@@ -76,7 +76,7 @@ struct TVShellView: View {
       }
       .environment(\.tvContentFocusRequest, contentFocus[.search] ?? 0)
       .environment(\.tvRemoteSearch, remoteSearch)
-      .tabItem { Label("Search", systemImage: "magnifyingglass") }
+      .tabItem { Image(systemName: "magnifyingglass").accessibilityLabel(Text("Search")) }
       .tag(TVTab.search)
 
       NavigationStack(path: $paths.library) {
@@ -89,7 +89,7 @@ struct TVShellView: View {
 
       TVSettingsView(coordinator: coordinator)
         .environment(\.tvContentFocusRequest, contentFocus[.settings] ?? 0)
-        .tabItem { Label("Settings", systemImage: "gearshape") }
+        .tabItem { Image(systemName: "gearshape").accessibilityLabel(Text("Settings")) }
         .tag(TVTab.settings)
     }
     .environmentObject(account)

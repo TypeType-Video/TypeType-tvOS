@@ -6,13 +6,13 @@ struct TVTopBarMarks: View {
 
   var body: some View {
     HStack {
-      TVBrandLogo(markSize: 44)
+      TVBrandLogo(markSize: 40)
       Spacer()
       TVAccountBadge(user: user)
     }
     .padding(.horizontal, TVDimens.safeStart)
     .frame(height: 64)
-    .padding(.top, 56)
+    .padding(.top, 49)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .ignoresSafeArea()
     .opacity(hidden ? 0 : 1)
