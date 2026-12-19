@@ -4,6 +4,7 @@ struct LiveSettingsDiscoverySection: View {
   @Binding var settings: LiveSettings
   @EnvironmentObject private var watchProgress: LiveWatchProgressStore
   let services: [VideoService]
+  var offersAILabels = false
 
   var body: some View {
     LiveSection {
@@ -52,21 +53,30 @@ struct LiveSettingsDiscoverySection: View {
         help: "Removes shorts from search results and related videos.",
         isOn: $settings.hideShorts
       )
+      optionalToggle(
+        "Hide shorts in search",
+        help: "Search results only show longer videos. Shorts stay everywhere else.",
+        \.hideSearchShorts,
+        disabledReason: settings.hideShorts ? "Shorts are already hidden everywhere." : nil
+      )
+      if offersAILabels {
+        optionalToggle(
+          "Hide videos labelled as AI",
+          help: "YouTube videos their creator declared altered or synthetic. Only videos someone already opened on this instance are known.",
+          \.hideAiLabeledVideos
+        )
+      }
       LiveSettingToggle(
         "Hide comments and danmaku",
         help: "Stops loading comments and bullet comments.",
         isOn: $settings.hideComments
       )
-      if settings.hideSubscriptionLiveStreams != nil {
-        LiveSettingToggle(
-          "Hide subscription live streams",
-          help: "Removes live and upcoming streams from your subscriptions.",
-          isOn: Binding(
-            get: { settings.hideSubscriptionLiveStreams ?? false },
-            set: { settings.hideSubscriptionLiveStreams = $0 }
-          )
-        )
-      }
+      optionalToggle("Hide subscription live streams", help: liveStreamsHelp, \.hideSubscriptionLiveStreams)
+      optionalToggle(
+        "Hide upcoming streams in Subscriptions",
+        help: "Removes streams and premieres that have not started yet.",
+        \.hideSubscriptionUpcomingStreams
+      )
       if settings.hideWatchedSubscriptionVideos != nil {
         LiveSettingToggle(
           "Hide watched videos in Subscriptions",
@@ -89,67 +99,46 @@ struct LiveSettingsDiscoverySection: View {
         )
         .onChange(of: settings.watchedThresholdPercent) { _, value in watchProgress.thresholdPercent = value ?? 0 }
       }
-      if settings.hideMembersOnlyContent != nil {
-        LiveSettingToggle(
-          "Hide members-only videos",
-          help: "Removes videos reserved for channel members.",
-          isOn: Binding(
-            get: { settings.hideMembersOnlyContent ?? false },
-            set: { settings.hideMembersOnlyContent = $0 }
-          )
-        )
-      }
-      if settings.hideEndScreens != nil {
-        LiveSettingToggle(
-          "Hide end screens",
-          help: "The cards YouTube creators place over the last seconds of a video.",
-          isOn: Binding(
-            get: { settings.hideEndScreens ?? false },
-            set: { settings.hideEndScreens = $0 }
-          )
-        )
-      }
+      optionalToggle(
+        "Hide members-only videos",
+        help: "Removes videos reserved for channel members.",
+        \.hideMembersOnlyContent
+      )
+      optionalToggle(
+        "Hide end screens",
+        help: "The cards YouTube creators place over the last seconds of a video.",
+        \.hideEndScreens
+      )
     } header: {
       Text("Hidden sections").liveSectionHeader()
     }
-    LiveSection {
+    LiveSettingsDeArrowSection(settings: $settings)
+  }
+
+  // A server that does not know a setting leaves it out of its answer: no control is shown for it.
+  @ViewBuilder
+  private func optionalToggle(
+    _ title: LocalizedStringKey,
+    help: LocalizedStringKey,
+    _ key: WritableKeyPath<LiveSettings, Bool?>,
+    disabledReason: LocalizedStringKey? = nil
+  ) -> some View {
+    if settings[keyPath: key] != nil {
       LiveSettingToggle(
-        "Enable DeArrow",
-        help: "Community-written titles and representative thumbnails for YouTube videos.",
-        isOn: $settings.deArrowEnabled
+        title,
+        help: help,
+        isOn: Binding(
+          get: { settings[keyPath: key] ?? false },
+          set: { settings[keyPath: key] = $0 }
+        ),
+        disabledReason: disabledReason
       )
-      LiveOptionMenu(
-        "Titles",
-        selection: $settings.deArrowTitleMode,
-        options: [("dearrow", "DeArrow"), ("original", "Original")],
-        help: "The title shown for YouTube videos.",
-        disabledReason: deArrowReason
-      )
-      LiveOptionMenu(
-        "Thumbnails",
-        selection: $settings.deArrowThumbnailMode,
-        options: [
-          ("dearrow_or_random", "DeArrow or random"),
-          ("dearrow", "DeArrow"),
-          ("random", "Random"),
-          ("original", "Original"),
-        ],
-        help: "The image shown for YouTube videos.",
-        disabledReason: deArrowReason
-      )
-      LiveOptionMenu(
-        "Trust",
-        selection: $settings.deArrowTrustMode,
-        options: [("accepted", "Accepted"), ("locked", "Locked entries only")],
-        help: "Which community entries are used.",
-        disabledReason: deArrowReason
-      )
-    } header: {
-      Text("DeArrow").liveSectionHeader()
     }
   }
 
-  private var deArrowReason: LocalizedStringKey? {
-    settings.deArrowEnabled ? nil : "Turn on DeArrow to use this."
+  private var liveStreamsHelp: LocalizedStringKey {
+    settings.hideSubscriptionUpcomingStreams == nil
+      ? "Removes live and upcoming streams from your subscriptions."
+      : "Removes live streams from your subscriptions."
   }
 }

@@ -8,7 +8,7 @@ extension LivePlaybackCoordinator {
 
   func minimize() {
     guard hasActivePlayback else { return }
-    guard controller?.state == .playing || controller?.state == .paused
+    guard keepsPlayingOnLeave, controller?.state == .playing || controller?.state == .paused
     else {
       close()
       return
@@ -75,6 +75,7 @@ extension LivePlaybackCoordinator {
     if let seconds = settings.autoplayCountdownSeconds {
       appPreferences.update { $0.playerAutoplayCountdownSeconds = min(max(seconds, 0), 60) }
     }
+    keepsPlayingOnLeave = settings.miniPlayerEnabled ?? true
     applyPersistencePolicy(enabled: !settings.disableWatchHistory)
     controller?.applySettings(settings)
   }
@@ -87,6 +88,7 @@ extension LivePlaybackCoordinator {
     with video: LiveVideoItem,
     autoplay: Bool,
     opened: Bool = false,
+    start: TimeInterval? = nil,
     offline: LiveOfflinePlaybackItem? = nil
   ) {
     playbackGeneration += 1
@@ -96,6 +98,7 @@ extension LivePlaybackCoordinator {
     prewarmNextQueueEntry()
     let next = playerFactory(video, autoplay)
     next.followsAutoplayOnOpen = opened
+    next.requestedStart = start
     next.onPlaybackEnded = { [weak self, weak next] in
       guard let self, self.controller === next,
         self.playbackGeneration == generation

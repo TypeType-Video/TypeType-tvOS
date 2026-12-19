@@ -73,6 +73,15 @@ struct LiveSettingsPlaybackPage: View {
             options: qualities.map { ($0, $0 == "auto" ? "Auto" : $0) },
             help: "The resolution a video starts at."
           )
+        }
+        .disabled(viewModel.isOffline)
+        LiveOptionMenu(
+          "Quality on mobile data",
+          selection: preferences.binding(\.playerMobileDataQuality),
+          options: LiveStartQuality.mobileChoices.map { ($0, $0) },
+          help: "A video never starts above it on a cellular network or a shared connection. Kept on this device."
+        )
+        Group {
           LiveOptionMenu(
             "Default speed",
             selection: $viewModel.draft.defaultPlaybackSpeed,
@@ -107,6 +116,14 @@ struct LiveSettingsPlaybackPage: View {
           help: "The video pauses when you leave the app.",
           isOn: preferences.binding(\.playerPauseInBackground)
         )
+        if viewModel.draft.miniPlayerEnabled != nil {
+          LiveSettingToggle(
+            "Mini player",
+            help: "The video goes on in a small player when you leave its page. Off, it stops.",
+            isOn: flag(\.miniPlayerEnabled, otherwise: true)
+          )
+          .disabled(viewModel.isOffline)
+        }
       } header: {
         Text("Sound and background").liveSectionHeader()
       }

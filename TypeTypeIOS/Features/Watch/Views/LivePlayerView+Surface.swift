@@ -73,7 +73,13 @@ extension LivePlayerView {
   private var fullscreenExitAction: (() -> Void)? {
     guard showsFullscreenLayout || controller.isPresentingFullscreen else { return nil }
     // Down from full screen hands the video to PiP and the mini player; the button is the way back to the page.
-    return { coordinator.minimize() }
+    return {
+      if coordinator.keepsPlayingOnLeave {
+        coordinator.minimize()
+      } else {
+        controller.exitNativeFullscreen("swipe-down")
+      }
+    }
   }
 
   @ViewBuilder

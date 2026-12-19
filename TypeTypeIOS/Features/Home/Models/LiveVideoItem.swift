@@ -27,7 +27,7 @@ struct LiveVideoItem: Codable, Hashable, Identifiable {
   }
 
   var thumbnail: URL? {
-    URL(string: thumbnailURL)
+    URL(string: thumbnailURL) ?? youTubeThumbnail
   }
 
   var uploaderAvatar: URL? {

@@ -18,8 +18,8 @@ enum LiveSettingsSearchIndex {
   private static let sub: [(LiveSettingsSearchTarget, String, [String])] = [
     (.playback, "Playback", [
       "Autoplay next video", "Autoplay countdown", "Skip playlist autoplay screen", "Autoplay on open",
-      "Hide upcoming playlist videos", "Default quality", "Default speed", "Preferred codec", "Audio-only playback",
-      "Pause in background", "Start muted",
+      "Hide upcoming playlist videos", "Default quality", "Quality on mobile data", "Default speed", "Preferred codec", "Audio-only playback",
+      "Pause in background", "Start muted", "Mini player",
     ]),
     (.gestures, "Gestures", [
       "Brightness and volume swipe", "Swipe to seek", "Double-tap to seek", "Double-tap seek time",
@@ -37,7 +37,8 @@ enum LiveSettingsSearchIndex {
     (.appearance, ["Color scheme", "AMOLED black", "Font", "Motion"]),
     (.content, [
       "Library sections", "Default landing page", "Default service", "Services on Home", "Hide Continue watching", "Hide home recommendations",
-      "Hide related videos", "Hide shorts", "Hide comments and danmaku", "Hide subscription live streams",
+      "Hide related videos", "Hide shorts", "Hide shorts in search", "Hide comments and danmaku", "Hide subscription live streams",
+      "Hide upcoming streams in Subscriptions", "Hide videos labelled as AI",
       "Hide members-only videos", "Hide end screens", "Enable DeArrow", "Titles", "Thumbnails",
     ]),
     (.privacy, ["Save watch history"]),

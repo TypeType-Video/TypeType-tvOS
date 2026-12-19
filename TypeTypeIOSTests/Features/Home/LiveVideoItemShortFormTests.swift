@@ -2,6 +2,13 @@ import XCTest
 @testable import TypeTypeIOS
 
 final class LiveVideoItemShortFormTests: XCTestCase {
+  func testAShortWithoutAnImageGetsTheOneOfItsVideo() {
+    let short = LiveVideoItemFixture.make(url: "https://www.youtube.com/shorts/6xN2DPa9aj8")
+    XCTAssertEqual(short.youTubeThumbnail?.absoluteString, "https://i.ytimg.com/vi/6xN2DPa9aj8/hq720.jpg")
+    XCTAssertEqual(LiveVideoItemFixture.make().youTubeThumbnail?.absoluteString, "https://i.ytimg.com/vi/video-1/hq720.jpg")
+    XCTAssertNil(LiveVideoItemFixture.make(url: "https://www.bilibili.com/video/BV1").youTubeThumbnail)
+  }
+
   func testShortsAreRecognisedLikeOnTheWeb() {
     XCTAssertTrue(LiveVideoItemFixture.make(isShort: true).isShortForm)
     XCTAssertTrue(LiveVideoItemFixture.make(streamType: "SHORT_FORM").isShortForm)

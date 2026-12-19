@@ -66,7 +66,8 @@ struct LiveSettingsContentView: View {
       LiveHomeServicesSection(selection: dependencies.serviceSelection)
       LiveSettingsDiscoverySection(
         settings: $viewModel.draft,
-        services: dependencies.serviceSelection.services
+        services: dependencies.serviceSelection.services,
+        offersAILabels: dependencies.aiLabelsEnabled
       )
       .disabled(viewModel.isOffline)
     }

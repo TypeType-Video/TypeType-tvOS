@@ -21,6 +21,7 @@ struct InstanceMetadata: Decodable, Equatable {
   let pushNotifications: InstancePushNotificationsCapability?
   let twitch: InstanceTwitchCapability?
   let recommender: InstanceRecommenderCapability?
+  let aiLabels: InstanceAILabelsCapability?
 
   private enum CodingKeys: String, CodingKey {
     case name
@@ -43,6 +44,7 @@ struct InstanceMetadata: Decodable, Equatable {
     case pushNotifications
     case twitch
     case recommender
+    case aiLabels
   }
 }
 
@@ -59,6 +61,10 @@ struct InstancePushNotificationsCapability: Decodable, Equatable {
 }
 
 struct InstanceTwitchCapability: Decodable, Equatable {
+  let enabled: Bool
+}
+
+struct InstanceAILabelsCapability: Decodable, Equatable {
   let enabled: Bool
 }
 

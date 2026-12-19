@@ -64,7 +64,11 @@ struct LiveSettings: Codable, Equatable {
   var hideRelatedVideos = false
   var hideComments = false
   var hideShorts = false
+  var hideSearchShorts: Bool?
   var hideSubscriptionLiveStreams: Bool?
+  var hideSubscriptionUpcomingStreams: Bool?
+  var hideAiLabeledVideos: Bool?
+  var miniPlayerEnabled: Bool?
   var hideMembersOnlyContent: Bool?
   var autoplayCountdownSeconds: Int?
   var hideEndScreens: Bool?

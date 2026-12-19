@@ -103,7 +103,7 @@ final class LiveSearchViewModel: ObservableObject {
       async let historyUpdate: Void = record(term, when: recordsHistory)
       async let settings = try? settingsService?.settings()
       let page = try await task.value
-      let hideShorts = await settings?.hideShorts
+      let hideShorts = await settings.map { $0.hideShorts || $0.hideSearchShorts == true }
       guard requestID == currentRequest, !Task.isCancelled else {
         return
       }

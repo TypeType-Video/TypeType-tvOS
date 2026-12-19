@@ -211,7 +211,7 @@ private struct LiveHistoryPayload: Encodable {
   init(video: LiveVideoItem, progress: Int64) {
     url = video.url
     title = video.title
-    thumbnail = video.thumbnailURL
+    thumbnail = video.thumbnail?.absoluteString ?? video.thumbnailURL
     channelName = video.uploaderName
     channelURL = video.uploaderURL
     channelAvatar = video.uploaderAvatarURL
