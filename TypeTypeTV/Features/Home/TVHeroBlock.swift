@@ -9,6 +9,7 @@ struct TVHeroBlock: View {
   var onFocus: () -> Void = {}
   var refreshing = false
   var onRefresh: (() -> Void)?
+  var services: LiveServiceSelection?
   @FocusState private var focusedButton: Int?
   @Environment(\.tvContentFocusRequest) private var focusRequest
 
@@ -65,6 +66,10 @@ struct TVHeroBlock: View {
           .focused($focusedButton, equals: 2)
           .accessibilityHint(Text("Loads the home again."))
           .accessibilityIdentifier("tv.home.refresh")
+        }
+        if let services {
+          TVHomeServicesMenu(selection: services)
+            .focused($focusedButton, equals: 3)
         }
       }
       .padding(.top, 16)

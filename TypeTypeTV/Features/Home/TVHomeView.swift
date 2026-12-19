@@ -7,9 +7,11 @@ struct TVHomeView: View {
   let previewsAllowed: Bool
   private let deArrow: LiveDeArrowStore
   private let hidden: LiveHiddenVideos
+  private let services: LiveServiceSelection
   let onOpen: (LiveVideoItem) -> Void
   let onPlay: (LiveVideoItem) -> Void
   @State private var refreshing = false
+  @State private var loadedServices: [Int] = []
 
   init(
     dependencies: AppDependencies,
@@ -32,12 +34,14 @@ struct TVHomeView: View {
           notifications: dependencies.notificationsService,
           settings: dependencies.settingsService,
           deArrow: dependencies.deArrowStore,
-          contentControls: dependencies.contentControlsService
+          contentControls: dependencies.contentControlsService,
+          services: dependencies.serviceSelection
         )
       )
     )
     deArrow = dependencies.deArrowStore
     hidden = dependencies.hiddenVideos
+    services = dependencies.serviceSelection
     self.onOpen = onOpen
     self.onPlay = onPlay
   }
@@ -48,99 +52,59 @@ struct TVHomeView: View {
       case .loading:
         TVHomeSkeleton()
       case let .failed(message):
-        TVScreenFailure(message: message) { Task { await model.reload() } }
+        TVScreenFailure(message: message) { Task { await reload() } }
+      case let .loaded(home) where home.featured.isEmpty:
+        TVHomeEmpty(services: services) { Task { await reload() } }
       case let .loaded(home):
-        TVHomeLoaded(home: home, hidden: hidden, preview: preview, previewsAllowed: previewsAllowed, refreshing: refreshing,
+        TVHomeLoaded(home: home, services: services, hidden: hidden, preview: preview, previewsAllowed: previewsAllowed, refreshing: refreshing,
                      onRefresh: refreshHome, onOpen: onOpen, onPlay: onPlay)
       }
     }
     .tvContentEdges()
     .background(TVPalette.ink.ignoresSafeArea())
-    .task { await model.loadIfNeeded() }
-    .onChange(of: refresh) { _, _ in Task { await model.reload() } }
+    .task {
+      guard case .loading = model.state else { return }
+      await reload()
+    }
+    .onChange(of: refresh) { _, _ in Task { await reload() } }
+    .onReceive(services.changes.receive(on: DispatchQueue.main)) { _ in
+      if services.homeServices.map(\.id) != loadedServices { Task { await reload() } }
+    }
     .onReceive(NotificationCenter.default.publisher(for: .liveSettingsDidChange)) { _ in
       deArrow.invalidatePreferences()
-      Task { await model.reload() }
+      Task { await reload() }
     }
+  }
+
+  private func reload() async {
+    loadedServices = services.homeServices.map(\.id)
+    let saved = hidden.confirmedIDs(in: .continueWatching)
+    await model.reload()
+    if case .loaded = model.state { hidden.forget(saved, in: .continueWatching) }
   }
 
   private func refreshHome() {
     refreshing = true
     Task {
-      await model.reload()
+      await reload()
       refreshing = false
     }
   }
 }
 
-private struct TVHomeLoaded: View {
-  let home: LiveShelfHome
-  @ObservedObject var hidden: LiveHiddenVideos
-  @ObservedObject var preview: LivePreviewPlayer
-  let previewsAllowed: Bool
-  let refreshing: Bool
-  let onRefresh: () -> Void
-  @AppStorage(TVDeviceSetting.videoPreviewsKey) private var previewsOn = true
-  let onOpen: (LiveVideoItem) -> Void
-  let onPlay: (LiveVideoItem) -> Void
-  @State private var heroIndex = 0
-  @State private var focusedCard: LiveVideoItem?
-  @State private var backdrop: LiveVideoItem?
-
-  private static let rotation: Duration = .seconds(9)
-
-  private var visibleShelves: [LiveHomeShelf] {
-    home.shelves.compactMap { shelf in
-      let videos = hidden.visible(shelf.videos)
-      return videos.isEmpty ? nil : LiveHomeShelf(id: shelf.id, title: shelf.title, videos: videos, progress: shelf.progress)
-    }
-  }
-  private static let backdropSettle: Duration = .milliseconds(260)
-  private static let previewDelay: Duration = .seconds(2)
+private struct TVHomeEmpty: View {
+  let services: LiveServiceSelection
+  let onRetry: () -> Void
 
   var body: some View {
-    let hero = home.featured[min(heroIndex, home.featured.count - 1)]
-    ZStack(alignment: .topLeading) {
-      TVBackdrop(video: backdrop ?? hero, preview: preview.playback, previewShowing: preview.showsFrames)
-      ScrollView(.vertical) {
-        LazyVStack(alignment: .leading, spacing: 52) {
-          TVHeroBlock(
-            video: hero,
-            index: heroIndex,
-            count: home.featured.count,
-            onPlay: { onPlay(hero) },
-            onOpen: { onOpen(hero) },
-            onFocus: { focusedCard = nil },
-            refreshing: refreshing,
-            onRefresh: onRefresh
-          )
-          .padding(.top, 60)
-          ForEach(visibleShelves) { shelf in
-            TVShelfRow(shelf: shelf, onOpen: onOpen, onFocusVideo: { focusedCard = $0 })
-          }
-        }
-        .padding(.bottom, 112)
-      }
-      .scrollClipDisabled()
-      .tvReportsScroll()
-    }
-    .task(id: focusedCard == nil && !preview.showsFrames) {
-      guard focusedCard == nil, !preview.showsFrames, home.featured.count > 1 else { return }
-      while (try? await Task.sleep(for: Self.rotation)) != nil {
-        heroIndex = (heroIndex + 1) % home.featured.count
+    VStack(spacing: 40) {
+      TVEmptyPane(systemImage: "play.rectangle.on.rectangle", title: "Nothing here yet", detail: "The services Home shows have no video right now.")
+      HStack(spacing: 24) {
+        Button("Try again", action: onRetry).buttonStyle(.tvPillEmphasized)
+        TVHomeServicesMenu(selection: services)
       }
     }
-    .task(id: focusedCard?.canonicalID ?? hero.canonicalID) {
-      if focusedCard != nil, (try? await Task.sleep(for: Self.backdropSettle)) == nil { return }
-      backdrop = focusedCard ?? hero
-    }
-    .environment(\.tvHomePreviews, previewsAllowed && previewsOn)
-    .task(id: PreviewKey(video: (backdrop ?? hero).canonicalID, allowed: previewsAllowed && previewsOn)) {
-      preview.stop()
-      guard previewsAllowed, previewsOn, (try? await Task.sleep(for: Self.previewDelay)) != nil else { return }
-      preview.show(backdrop ?? hero)
-    }
-    .onDisappear { preview.stop() }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 }
 
@@ -161,9 +125,4 @@ struct TVScreenFailure: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
-}
-
-private struct PreviewKey: Hashable {
-  let video: String
-  let allowed: Bool
 }
