@@ -1787,3 +1787,20 @@
 "Background App Refresh is off for TypeType" = "Background App Refresh is off for TypeType";
 "Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Without it, iOS cannot look for new videos and lives while TypeType is closed.";
 "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.";
+
+"Hide watched videos in Subscriptions" = "Hide watched videos in Subscriptions";
+"Videos you finished leave the Subscriptions feed. The eye button on that page does the same." = "Videos you finished leave the Subscriptions feed. The eye button on that page does the same.";
+"No subscription videos" = "No subscription videos";
+"Checking whether you follow this channel" = "Checking whether you follow this channel";
+"Link again" = "Link again";
+"Account and settings" = "Account and settings";
+"%lld unread notifications" = "%lld unread notifications";
+"Notifications, %lld unread" = "Notifications, %lld unread";
+"Library sections" = "Library sections";
+"Edit Library sections" = "Edit Library sections";
+"Choose their order and the ones the Library shows." = "Choose their order and the ones the Library shows.";
+"Drag to reorder. At least one section stays visible." = "Drag to reorder. At least one section stays visible.";
+"Reset to default" = "Reset to default";
+"Shows or hides this section in the Library." = "Shows or hides this section in the Library.";
+"Move up" = "Move up";
+"Move down" = "Move down";

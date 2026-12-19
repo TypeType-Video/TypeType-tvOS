@@ -1058,7 +1058,7 @@
 "Search videos, channels and playlists." = "Cherchez des vidéos, des chaînes et des playlists.";
 "Nothing found" = "Aucun résultat";
 "Try a shorter word, or search by genre or channel." = "Essayez un mot plus court, ou cherchez par genre ou par chaîne.";
-"Nothing here yet" = "Rien pour l’instant";
+"Nothing here yet" = "Rien ici pour l’instant";
 "Videos you save or watch show up here." = "Les vidéos que vous enregistrez ou regardez apparaissent ici.";
 "%@ views" = "%@ vues";
 "%@ subscribers" = "%@ abonnés";
@@ -1787,3 +1787,20 @@
 "Background App Refresh is off for TypeType" = "L'actualisation en arrière-plan est désactivée pour TypeType";
 "Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Sans elle, iOS ne peut pas chercher les nouvelles vidéos et les lives quand TypeType est fermée.";
 "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType cherche les nouvelles vidéos et les lives en arrière-plan quand iOS le permet : une notification peut arriver un peu après la vidéo.";
+
+"Hide watched videos in Subscriptions" = "Masquer les vidéos vues dans les abonnements";
+"Videos you finished leave the Subscriptions feed. The eye button on that page does the same." = "Les vidéos terminées quittent le fil des abonnements. Le bouton en forme d'œil de cette page fait la même chose.";
+"No subscription videos" = "Aucune vidéo d'abonnement";
+"Checking whether you follow this channel" = "Vérification du suivi de cette chaîne";
+"Link again" = "Relier à nouveau";
+"Account and settings" = "Compte et réglages";
+"%lld unread notifications" = "%lld notifications non lues";
+"Notifications, %lld unread" = "Notifications, %lld non lues";
+"Library sections" = "Sections de la bibliothèque";
+"Edit Library sections" = "Modifier les sections de la bibliothèque";
+"Choose their order and the ones the Library shows." = "Choisissez leur ordre et celles que la bibliothèque affiche.";
+"Drag to reorder. At least one section stays visible." = "Faites glisser pour réordonner. Au moins une section reste visible.";
+"Reset to default" = "Ordre par défaut";
+"Shows or hides this section in the Library." = "Affiche ou masque cette section dans la bibliothèque.";
+"Move up" = "Monter";
+"Move down" = "Descendre";
