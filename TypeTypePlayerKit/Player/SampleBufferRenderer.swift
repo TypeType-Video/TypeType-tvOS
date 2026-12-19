@@ -38,14 +38,20 @@ final class SampleBufferRenderer: @unchecked Sendable {
     }
   }
 
-  func waitUntilReady(for kind: MP4TrackKind) async {
-    guard !isReady(for: kind) else { return }
+  // A renderer can stay "not ready" for good while it plays what it holds: past the limit it is fed anyway.
+  func waitUntilReady(for kind: MP4TrackKind, atMostUntil limit: CMTime) async {
+    guard !isReady(for: kind), !limit.isValid || currentTime < limit else { return }
     await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
       let once = OnceFlag()
+      let box = ObserverBox()
       let request: @Sendable () -> Void = { [weak self] in
         guard once.claim() else { return }
         self?.stopRequesting(kind)
+        if let observer = box.take() { self?.synchronizer.removeTimeObserver(observer) }
         continuation.resume()
+      }
+      if limit.isValid {
+        box.set(synchronizer.addBoundaryTimeObserver(forTimes: [NSValue(time: limit)], queue: feedQueue, using: request))
       }
       switch kind {
       case .video: videoRenderer.requestMediaDataWhenReady(on: feedQueue, using: request)

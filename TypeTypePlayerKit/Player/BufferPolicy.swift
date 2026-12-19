@@ -4,6 +4,7 @@ import Foundation
 // for.
 enum BufferPolicy {
   static let maximumRateAwareGoal: TimeInterval = 60
+  static let maximumBytes = 64 << 20
 
   static func goal(_ base: TimeInterval, rate: Float) -> TimeInterval {
     let scaled = base * max(1, Double(rate))

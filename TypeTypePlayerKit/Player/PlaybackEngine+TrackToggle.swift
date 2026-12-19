@@ -13,6 +13,7 @@ extension PlaybackEngine {
     tracks[kind]?.ended = true
     tracks[kind]?.bufferedEnd = .invalid
     tracks[kind]?.fetchedEnd = .invalid
+    feed?.restart(at: renderer.currentTime)
     renderer.clearVideo()
     resumeAlignmentWaiters()
     clockMayChange()

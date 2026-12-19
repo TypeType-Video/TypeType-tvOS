@@ -4,8 +4,13 @@ extension PlaybackEngine {
   func runTrack(_ kind: MP4TrackKind, generation current: Int) async {
     do {
       let start = startTime.seconds
-      let firstSequence = try await retrying(current) { [source] in
-        try await source.firstSequence(for: kind, at: start)
+      let firstSequence: Int
+      if let indexed = tracks[kind]?.info.indexedSequence(at: startTime) {
+        firstSequence = indexed
+      } else {
+        firstSequence = try await retrying(current) { [source] in
+          try await source.firstSequence(for: kind, at: start)
+        }
       }
       var sequence = firstSequence
       var data = try await locateStart(kind, sequence: &sequence, generation: current)
@@ -53,7 +58,7 @@ extension PlaybackEngine {
 
   private func presentationSpan(_ data: Data, kind: MP4TrackKind) throws -> (start: CMTime, end: CMTime)? {
     guard let track = tracks[kind] else { return nil }
-    let samples = try MP4Fragment.samples(in: data, tracks: [track.info])[track.info.trackID] ?? []
+    let samples = try MediaContainer.samples(in: data, track: track.info)
     guard let first = samples.min(by: { $0.presentationTime < $1.presentationTime }),
       let last = samples.max(by: { $0.presentationTime < $1.presentationTime })
     else {
@@ -96,7 +101,7 @@ extension PlaybackEngine {
     guard let track = tracks[kind] else { return nil }
     let scale = CMTimeScale(track.info.timescale)
     let startValue = CMTimeConvertScale(startTime, timescale: scale, method: .roundTowardNegativeInfinity).value
-    var samples = try MP4Fragment.samples(in: data, tracks: [track.info])[track.info.trackID] ?? []
+    var samples = try MediaContainer.samples(in: data, track: track.info)
     if kind == .audio {
       samples.removeAll { $0.presentationTime + Int64($0.duration) <= startValue }
     }
@@ -121,11 +126,18 @@ extension PlaybackEngine {
   ) async throws {
     guard let prepared else { return }
     try await waitForSpace(kind, generation: current)
-    await renderer.waitUntilReady(for: kind)
-    try checkCurrent(current)
-    renderer.enqueue(prepared.buffer, for: kind)
+    if kind == .video, let feed {
+      try feed.enqueue(prepared.buffer)
+      if !clockStarted { try await showFirstFrame(of: prepared.buffer, feed: feed, generation: current) }
+    } else {
+      let end = tracks[kind]?.bufferedEnd ?? .invalid
+      await renderer.waitUntilReady(for: kind, atMostUntil: end - CMTime(value: 2, timescale: 1))
+      try checkCurrent(current)
+      renderer.enqueue(prepared.buffer, for: kind)
+    }
     if let failure = renderer.failure { throw failure }
     tracks[kind]?.bufferedEnd = prepared.end
+    tracks[kind]?.queued.append((prepared.end, CMSampleBufferGetTotalSampleSize(prepared.buffer)))
     clockMayChange()
   }
 
@@ -156,10 +168,13 @@ extension PlaybackEngine {
       let reference = clockStarted ? renderer.currentTime : startTime
       let goalSeconds = BufferPolicy.goal(configuration.forwardBuffer, rate: rate)
       let goal = CMTime(seconds: goalSeconds, preferredTimescale: 600)
-      guard end - reference >= goal else { return }
+      tracks[kind]?.queued.removeAll { $0.end <= reference }
+      let queued = tracks[kind]?.queued ?? []
+      let isHeavy = queued.count > 1 && queued.reduce(0) { $0 + $1.bytes } >= BufferPolicy.maximumBytes
+      guard end - reference >= goal || isHeavy else { return }
       if clockStarted {
         let refill = CMTime(seconds: BufferPolicy.refillThreshold(goal: goalSeconds), preferredTimescale: 600)
-        await renderer.waitUntil(end - refill)
+        await renderer.waitUntil(isHeavy ? queued[0].end : end - refill)
       } else {
         await withCheckedContinuation { startWaiters.append($0) }
       }

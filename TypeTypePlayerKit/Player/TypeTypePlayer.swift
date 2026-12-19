@@ -3,6 +3,8 @@ import AVFoundation
 @MainActor
 public final class TypeTypePlayer {
   public private(set) var state: TypeTypePlayerState = .idle
+  public private(set) var failure: Error?
+  private var wantsPlay = false
   public var onStateChange: ((TypeTypePlayerState) -> Void)?
   public var onStart: (() -> Void)?
   public var onTime: ((TimeInterval) -> Void)?
@@ -34,6 +36,8 @@ public final class TypeTypePlayer {
     guard let end = await engine.bufferedUntil() else { return 0 }
     return max(end - currentTime, 0)
   }
+  // True while it waits for data as well.
+  public var isMeantToPlay: Bool { wantsPlay && state != .ended }
   public var currentTime: TimeInterval { max(renderer.currentTime.seconds, 0) }
   public var isMuted: Bool {
     get { renderer.audioRenderer.isMuted }
@@ -45,6 +49,7 @@ public final class TypeTypePlayer {
   }
 
   public func start(at time: TimeInterval, autoplay: Bool) {
+    wantsPlay = autoplay
     prepareTask?.cancel()
     prepareTask = Task { [engine] in
       do {
@@ -52,16 +57,18 @@ public final class TypeTypePlayer {
       } catch is CancellationError {
         return
       } catch {
-        await MainActor.run { self.apply(.state(.failed(String(describing: error)))) }
+        await MainActor.run { self.apply(.failed(error)) }
       }
     }
   }
 
   public func play() {
+    wantsPlay = true
     Task { [engine] in await engine.play() }
   }
 
   public func pause() {
+    wantsPlay = false
     Task { [engine] in await engine.pause() }
   }
 
@@ -77,8 +84,24 @@ public final class TypeTypePlayer {
     Task { [engine] in await engine.setTrack(.video, enabled: enabled) }
   }
 
-  public func recoverDecoderIfNeeded() {
-    Task { [engine] in await engine.recoverDecoderIfNeeded() }
+  public func enteredBackground() {
+    Task { [engine] in await engine.setInBackground(true) }
+  }
+
+  public func enteredForeground() {
+    Task { [engine] in
+      await engine.setInBackground(false)
+      await engine.recoverDecoderIfNeeded()
+    }
+  }
+
+  // Runs once, when the format and the frame rate are known and before the first picture.
+  public func prepareDisplay(_ gate: @escaping @Sendable (CMFormatDescription, Double) async -> Void) async {
+    await engine.setPresentationGate(gate)
+  }
+
+  public func videoReport() async -> VideoPlaybackReport? {
+    await engine.videoReport()
   }
 
   public func stop() {
@@ -95,9 +118,16 @@ public final class TypeTypePlayer {
     case .started:
       onStart?()
     case let .state(newState):
-      guard newState != state else { return }
-      state = newState
-      onStateChange?(newState)
+      change(to: newState)
+    case let .failed(error):
+      failure = error
+      change(to: .failed(String(describing: error)))
     }
+  }
+
+  private func change(to newState: TypeTypePlayerState) {
+    guard newState != state else { return }
+    state = newState
+    onStateChange?(newState)
   }
 }
