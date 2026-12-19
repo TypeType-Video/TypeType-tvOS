@@ -7,25 +7,7 @@ struct TypeTypeLiveAppView: View {
   @Environment(\.colorScheme) private var colorScheme
 
   @MainActor
-  init(
-    orientationLock: LiveOrientationLock,
-    backgroundRefresh: LiveBackgroundRefreshCoordinator,
-    crashReports: LiveCrashReportArchive
-  ) {
-    self.init(
-      dependencies: .live(
-        platform: LivePlatformServices(
-          orientationLock: orientationLock,
-          backgroundRefresh: backgroundRefresh
-        ),
-        crashReports: crashReports
-      )
-    )
-  }
-
-  @MainActor
   init(dependencies: AppDependencies) {
-    dependencies.platform.backgroundRefresh.configure(dependencies: dependencies)
     _coordinator = StateObject(
       wrappedValue: RootCoordinator(dependencies: dependencies)
     )
@@ -56,6 +38,7 @@ struct TypeTypeLiveAppView: View {
     .environmentObject(coordinator.dependencies.watchProgress)
     .environment(\.imagePipeline, coordinator.dependencies.imagePipeline)
     .environment(\.liveToasts, coordinator.dependencies.toasts)
+    .environment(\.liveReactions, coordinator.dependencies.reactions)
     .environmentObject(preferences)
     .task {
       if let launchURL = AppConfig.debugIncomingURL {

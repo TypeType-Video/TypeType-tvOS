@@ -122,6 +122,7 @@ extension AppDependencies {
       ),
       historyService: LiveHistoryService(apiClient: client),
       libraryService: LiveLibraryService(apiClient: client),
+      libraryLayoutService: LiveLibraryLayoutService(apiClient: client),
       playlistsService: LivePlaylistsService(apiClient: client),
       profileService: LiveProfileService(apiClient: client),
       accountProfileService: accountProfileService,
@@ -133,7 +134,16 @@ extension AppDependencies {
       pushNotificationsService: pushNotificationsService,
       rssFeedService: rssFeedService,
       notificationCenter: LiveNotificationCenter(
-        service: notificationsService
+        service: notificationsService,
+        alerts: platform.notificationPoster.map { poster in
+          LiveNotificationAlerts(service: notificationsService, poster: poster, scope: {
+            guard let serverID = serverStore.selectedServerID(),
+              let session = sessionStore.session(forServerID: serverID),
+              !session.userID.hasPrefix("guest:")
+            else { return nil }
+            return "\(serverID):\(session.userID)"
+          })
+        }
       ),
       sessionActivityService: LiveSessionActivityService(
         apiClient: client,
@@ -169,12 +179,7 @@ extension AppDependencies {
       portabilityService: LivePortabilityService(apiClient: client),
       versionService: LiveVersionService(apiClient: client),
       youtubeSessionService: LiveYouTubeSessionService(apiClient: client),
-      playbackService: LivePlaybackService(
-        apiClient: client,
-        serverURLProvider: {
-          serverStore.selectedServer()?.baseURL
-        }
-      ),
+      deviceLinkService: LiveDeviceLinkService(apiClient: client),
       liveChatService: LiveChatService(transport: URLSessionLiveChatTransport(client: client)),
       linkedAccountsService: LiveLinkedAccountsService(apiClient: client),
       twitchService: LiveTwitchService(apiClient: client),
@@ -182,8 +187,19 @@ extension AppDependencies {
       twitchChatService: LiveTwitchChatService(transport: URLSessionLiveChatTransport(client: client)),
       remoteService: LiveRemoteService(apiClient: client),
       remoteStreams: LiveRemoteStreams(transport: URLSessionLiveChatTransport(client: client)),
-      serverStatus: LiveServerStatusMonitor(service: LiveServerEventsService(transport: URLSessionLiveChatTransport(client: client))),
+      focusService: LiveFocusService(apiClient: client),
       recommenderService: LiveRecommenderService(apiClient: client),
+      serverStatus: LiveServerStatusMonitor(service: LiveServerEventsService(transport: URLSessionLiveChatTransport(client: client))),
+      presenceService: LivePresenceService(apiClient: client),
+      shortLinkService: LiveShortLinkService(apiClient: client),
+      adminExtrasService: LiveAdminExtrasService(apiClient: client),
+      allowedChannelsService: LiveAllowedChannelsService(apiClient: client),
+      playbackService: LivePlaybackService(
+        apiClient: client,
+        serverURLProvider: {
+          serverStore.selectedServer()?.baseURL
+        }
+      ),
       platform: platform,
       crashReports: crashReports
     )

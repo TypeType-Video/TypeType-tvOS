@@ -19,6 +19,7 @@ final class AppDependencies {
   let subscriptionsService: LiveSubscriptionsServiceProtocol
   let historyService: LiveHistoryServiceProtocol
   let libraryService: LiveLibraryServiceProtocol
+  let libraryLayoutService: LiveLibraryLayoutServiceProtocol?
   let playlistsService: LivePlaylistsServiceProtocol
   let profileService: LiveProfileServiceProtocol
   let accountProfileService: LiveAccountProfileServiceProtocol?
@@ -44,7 +45,7 @@ final class AppDependencies {
   let portabilityService: LivePortabilityServiceProtocol
   let versionService: LiveVersionServiceProtocol
   let youtubeSessionService: LiveYouTubeSessionServiceProtocol?
-  let playbackService: LivePlaybackServiceProtocol?
+  let deviceLinkService: LiveDeviceLinkServiceProtocol?
   let liveChatService: LiveChatService?
   let linkedAccountsService: LiveLinkedAccountsServiceProtocol?
   let twitchService: LiveTwitchServiceProtocol?
@@ -52,8 +53,14 @@ final class AppDependencies {
   let twitchChatService: LiveTwitchChatService?
   let remoteService: LiveRemoteServiceProtocol?
   let remoteStreams: LiveRemoteStreams?
-  let serverStatus: LiveServerStatusMonitor?
+  let focusService: LiveFocusServiceProtocol?
   let recommenderService: LiveRecommenderServiceProtocol?
+  let serverStatus: LiveServerStatusMonitor?
+  let presenceService: LivePresenceServiceProtocol?
+  let shortLinkService: LiveShortLinkServiceProtocol?
+  let adminExtrasService: LiveAdminExtrasServiceProtocol?
+  let allowedChannelsService: LiveAllowedChannelsServiceProtocol?
+  let playbackService: LivePlaybackServiceProtocol?
   let watchProgress: LiveWatchProgressStore
   let imagePipeline: TypeTypeImagePipeline
   let platform: LivePlatformServices
@@ -142,6 +149,7 @@ final class AppDependencies {
     subscriptionsService: LiveSubscriptionsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
     libraryService: LiveLibraryServiceProtocol,
+    libraryLayoutService: LiveLibraryLayoutServiceProtocol? = nil,
     playlistsService: LivePlaylistsServiceProtocol,
     profileService: LiveProfileServiceProtocol,
     accountProfileService: LiveAccountProfileServiceProtocol? = nil,
@@ -161,7 +169,7 @@ final class AppDependencies {
     portabilityService: LivePortabilityServiceProtocol = LivePortabilityNoopService(),
     versionService: LiveVersionServiceProtocol = LiveVersionUnavailableService(),
     youtubeSessionService: LiveYouTubeSessionServiceProtocol? = nil,
-    playbackService: LivePlaybackServiceProtocol? = nil,
+    deviceLinkService: LiveDeviceLinkServiceProtocol? = nil,
     liveChatService: LiveChatService? = nil,
     linkedAccountsService: LiveLinkedAccountsServiceProtocol? = nil,
     twitchService: LiveTwitchServiceProtocol? = nil,
@@ -169,8 +177,14 @@ final class AppDependencies {
     twitchChatService: LiveTwitchChatService? = nil,
     remoteService: LiveRemoteServiceProtocol? = nil,
     remoteStreams: LiveRemoteStreams? = nil,
-    serverStatus: LiveServerStatusMonitor? = nil,
+    focusService: LiveFocusServiceProtocol? = nil,
     recommenderService: LiveRecommenderServiceProtocol? = nil,
+    serverStatus: LiveServerStatusMonitor? = nil,
+    presenceService: LivePresenceServiceProtocol? = nil,
+    shortLinkService: LiveShortLinkServiceProtocol? = nil,
+    adminExtrasService: LiveAdminExtrasServiceProtocol? = nil,
+    allowedChannelsService: LiveAllowedChannelsServiceProtocol? = nil,
+    playbackService: LivePlaybackServiceProtocol? = nil,
     watchProgress: LiveWatchProgressStore = LiveWatchProgressStore(),
     imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
     platform: LivePlatformServices,
@@ -194,6 +208,7 @@ final class AppDependencies {
     self.subscriptionsService = subscriptionsService
     self.historyService = historyService
     self.libraryService = libraryService
+    self.libraryLayoutService = libraryLayoutService
     self.playlistsService = playlistsService
     self.profileService = profileService
     self.accountProfileService = accountProfileService
@@ -213,7 +228,7 @@ final class AppDependencies {
     self.portabilityService = portabilityService
     self.versionService = versionService
     self.youtubeSessionService = youtubeSessionService
-    self.playbackService = playbackService
+    self.deviceLinkService = deviceLinkService
     self.liveChatService = liveChatService
     self.linkedAccountsService = linkedAccountsService
     self.twitchService = twitchService
@@ -221,8 +236,14 @@ final class AppDependencies {
     self.twitchChatService = twitchChatService
     self.remoteService = remoteService
     self.remoteStreams = remoteStreams
-    self.serverStatus = serverStatus
+    self.focusService = focusService
     self.recommenderService = recommenderService
+    self.serverStatus = serverStatus
+    self.presenceService = presenceService
+    self.shortLinkService = shortLinkService
+    self.adminExtrasService = adminExtrasService
+    self.allowedChannelsService = allowedChannelsService
+    self.playbackService = playbackService
     self.watchProgress = watchProgress
     watchProgress.loader = { [historyService] urls in try await historyService.progress(videoURLs: urls) }
     self.imagePipeline = imagePipeline

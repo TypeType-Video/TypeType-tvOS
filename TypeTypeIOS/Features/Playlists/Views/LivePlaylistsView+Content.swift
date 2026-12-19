@@ -8,7 +8,7 @@ extension LivePlaylistsView {
       TypeTypeSkeletonList(layout: .cards, count: 4)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Playlists unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Playlists unavailable")
       } description: {
         Text(message)
       } actions: {

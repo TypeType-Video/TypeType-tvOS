@@ -1,3 +1,5 @@
 import Foundation
 
-struct LivePlatformServices {}
+struct LivePlatformServices {
+  let notificationPoster: LiveNotificationPosting? = nil
+}

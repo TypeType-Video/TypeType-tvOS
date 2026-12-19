@@ -8,7 +8,7 @@ extension LiveHistoryView {
       TypeTypeSkeletonList(layout: .rows, count: 8)
     case let .failed(message):
       ContentUnavailableView {
-        Label("History unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("History unavailable")
       } description: {
         Text(message)
       } actions: {

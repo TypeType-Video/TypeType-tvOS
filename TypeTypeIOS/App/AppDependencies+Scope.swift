@@ -16,6 +16,15 @@ extension AppDependencies {
 
 @MainActor
 extension AppDependencies {
+  func makeLibraryLayoutStore() -> LiveLibraryLayoutStore {
+    LiveLibraryLayoutStore(service: libraryLayoutService) { [serverStore, sessionStore] in
+      guard let serverID = serverStore.selectedServerID(),
+        let session = sessionStore.session(forServerID: serverID)
+      else { return nil }
+      return "\(serverID):\(session.userID)"
+    }
+  }
+
   func invalidateIdentityScopedRuntimeState() {
     playbackCoordinator.endSession()
     notificationCenter.clear()
