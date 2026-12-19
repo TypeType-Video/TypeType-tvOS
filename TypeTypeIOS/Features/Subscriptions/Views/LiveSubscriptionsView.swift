@@ -52,7 +52,7 @@ struct LiveSubscriptionsView: View {
           } label: {
             Image(systemName: "square.stack.3d.up.fill")
           }
-          .disabled(viewModel.state != .loaded)
+          .disabled(!viewModel.isUsable)
           .accessibilityLabel("Manage subscription groups")
           .accessibilityIdentifier("live.subscriptions.groups")
         }
@@ -88,8 +88,12 @@ struct LiveSubscriptionsView: View {
   private var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      TypeTypeSkeletonList(layout: .cards)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      if let wait = viewModel.feedWait {
+        waiting(wait)
+      } else {
+        TypeTypeSkeletonList(layout: .cards)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
     case let .failed(message):
       ContentUnavailableView {
         LiveReactionLabel("Subscriptions unavailable")
@@ -110,6 +114,16 @@ struct LiveSubscriptionsView: View {
     switch viewModel.section {
     case .videos:
       videoFeed
+    case .channels:
+      channelList
+    }
+  }
+
+  @ViewBuilder
+  private func waiting(_ wait: LiveFeedWait) -> some View {
+    switch viewModel.section {
+    case .videos:
+      LiveSubscriptionsWaiting(wait: wait, channels: viewModel.channels)
     case .channels:
       channelList
     }

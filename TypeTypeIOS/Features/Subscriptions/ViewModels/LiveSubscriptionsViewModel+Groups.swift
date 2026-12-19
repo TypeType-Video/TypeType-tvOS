@@ -1,6 +1,24 @@
 import Foundation
 
 extension LiveSubscriptionsViewModel {
+  var filterLabel: String {
+    switch filter {
+    case .all:
+      return "All subscriptions"
+    case .ungrouped:
+      return "Ungrouped"
+    case .shorts:
+      return "Shorts"
+    case let .group(_, name):
+      return name
+    }
+  }
+
+  func normalizedChannelURL(_ value: String) -> String {
+    value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+      .lowercased()
+  }
+
   func groupIDs(for channelURL: String) -> Set<String> {
     let normalized = normalizedChannelURL(channelURL)
     guard let membership = memberships.first(

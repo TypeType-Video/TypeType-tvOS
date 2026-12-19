@@ -29,7 +29,7 @@ extension LiveSubscriptionsView {
         }
         .liveGroupedList()
         .searchable(text: $channelQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search channels")
-        .refreshable { await viewModel.reload() }
+        .refreshable { await Task { await viewModel.reload() }.value }
       }
     }
     .accessibilityIdentifier("live.subscriptions.channels")

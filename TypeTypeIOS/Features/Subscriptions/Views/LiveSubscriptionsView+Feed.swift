@@ -69,7 +69,7 @@ extension LiveSubscriptionsView {
           }
           .padding(16)
         }
-        .refreshable { await viewModel.reload() }
+        .refreshable { await Task { await viewModel.reload() }.value }
       }
     }
     .background(LiveThemeBackground().ignoresSafeArea())

@@ -37,7 +37,7 @@ struct LiveSubscriptionFilterMenu: View {
     } label: {
       Image(systemName: "folder.badge.gearshape")
     }
-    .disabled(viewModel.state != .loaded)
+    .disabled(!viewModel.isUsable)
     .accessibilityLabel("Subscription filter")
     .accessibilityValue(viewModel.filterLabel)
     .accessibilityIdentifier("live.subscriptions.filter")
