@@ -18,6 +18,7 @@ extension LivePlayerController {
   func retryStartupOnce(reason: String) -> Bool {
     guard !startupRetryUsed else { return false }
     startupRetryUsed = true
+    if preparation?.video?.isHighResolution == true, standardVideoReason == nil { standardVideoReason = .connection }
     AppLogger.playback.notice("startup retry: \(reason, privacy: .public)")
     loadTask?.cancel()
     let videoURL = video.url

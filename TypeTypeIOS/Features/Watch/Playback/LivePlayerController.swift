@@ -27,6 +27,9 @@ final class LivePlayerController: ObservableObject {
   @Published var nativePlayback: LiveNativePlayback?
   let nativeSubtitles = LiveNativeSubtitleTrack()
   var nativeFallbackUsed = false
+  @Published var standardVideoReason: StandardVideoReason?
+  var highResolutionWatchdog: Task<Void, Never>?
+  let videoCapabilities: LiveVideoCapabilities
   let airPlay = LiveAirPlayHandoff()
   let audioEvents = LiveAudioSessionEvents()
   var queueNavigation: LiveQueueNavigation?
@@ -53,6 +56,7 @@ final class LivePlayerController: ObservableObject {
   @Published var audioOnly = false
   @Published var selectedVideoItag: Int?
   @Published var selectedVideoSourceID: String?
+  @Published var prefersBestQuality = false
   @Published var selectedAudioTrackID: String?
   @Published var selectedAudioSourceID: String?
   @Published var playbackRate: Float = 1
@@ -140,6 +144,7 @@ final class LivePlayerController: ObservableObject {
     self.video = video
     initialAutoplay = autoplay
     service = dependencies.playbackService
+    videoCapabilities = dependencies.videoCapabilities
     settingsService = dependencies.settingsService
     historyService = dependencies.historyService
     watchProgress = dependencies.watchProgress
@@ -186,7 +191,7 @@ final class LivePlayerController: ObservableObject {
       ? stream.allVideoSources.filter {
         !$0.isSABR && $0.isAppleProviderVideo
       }
-      : sabr
+      : sabr + offeredHighResolutionSources
     var seen: Set<String> = []
     return compatible
       .filter { seen.insert($0.selectionID).inserted }

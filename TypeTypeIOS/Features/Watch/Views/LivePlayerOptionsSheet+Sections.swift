@@ -42,7 +42,7 @@ extension LivePlayerOptionsSheet {
           Spacer(minLength: 8)
           Menu {
             Picker("Video quality", selection: Binding(
-              get: { controller.selectedVideoResolution },
+              get: { controller.isAutomaticQuality ? nil : controller.selectedVideoResolution },
               set: controller.selectVideoResolution
             )) {
               Text("Automatic").tag(Int?.none)
@@ -54,7 +54,7 @@ extension LivePlayerOptionsSheet {
             .pickerStyle(.inline)
           } label: {
             HStack(spacing: 4) {
-              Text(controller.selectedVideoResolution.map { "\($0)p" } ?? String(localized: "Automatic"))
+              Text(verbatim: controller.videoQualityLabel)
               Image(systemName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
             }

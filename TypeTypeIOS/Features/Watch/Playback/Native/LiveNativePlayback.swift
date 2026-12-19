@@ -10,7 +10,9 @@ final class LiveNativePlayback {
   let nowPlaying = LiveNowPlaying()
   let layerOwner: LiveNativeLayerOwner
   var hasStarted = false
-  private var foregroundObservation: NSObjectProtocol?
+  var stalls = 0
+  private var lastSeek: ContinuousClock.Instant?
+  private var screenObservations: [NSObjectProtocol] = []
 
   init(
     player: TypeTypePlayer,
@@ -23,13 +25,26 @@ final class LiveNativePlayback {
     self.preparation = preparation
     self.pictureInPictureSource = pictureInPictureSource
     layerOwner = LiveNativeLayerOwner(layer: player.videoLayer)
-    foregroundObservation = NotificationCenter.default.addObserver(
-      forName: UIApplication.willEnterForegroundNotification,
-      object: nil,
-      queue: .main
-    ) { [weak player] _ in
-      MainActor.assumeIsolated { player?.recoverDecoderIfNeeded() }
+    screenObservations = [
+      observe(UIApplication.didEnterBackgroundNotification) { $0.enteredBackground() },
+      observe(UIApplication.willEnterForegroundNotification) { $0.enteredForeground() },
+    ]
+  }
+
+  private func observe(
+    _ name: Notification.Name,
+    _ action: @escaping @MainActor (TypeTypePlayer) -> Void
+  ) -> NSObjectProtocol {
+    NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak player] _ in
+      MainActor.assumeIsolated {
+        guard let player else { return }
+        action(player)
+      }
     }
+  }
+
+  var isSettlingAfterSeek: Bool {
+    lastSeek.map { .now - $0 < .seconds(5) } ?? false
   }
 
   func report(_ time: TimeInterval) {
@@ -37,6 +52,7 @@ final class LiveNativePlayback {
   }
 
   func seek(to time: TimeInterval) {
+    lastSeek = .now
     player.seek(to: time)
     Task { [session] in await session?.playerSeeked(to: time) }
   }
@@ -53,10 +69,8 @@ final class LiveNativePlayback {
   }
 
   func stop() {
-    if let foregroundObservation {
-      NotificationCenter.default.removeObserver(foregroundObservation)
-      self.foregroundObservation = nil
-    }
+    screenObservations.forEach(NotificationCenter.default.removeObserver)
+    screenObservations = []
     nowPlaying.deactivate()
     player.stop()
     Task { [session] in await session?.release() }

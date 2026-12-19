@@ -10,6 +10,7 @@ extension LivePlayerController {
       return
     }
     state = .loading
+    videoCapabilities.refreshDisplay()
     loadGeneration += 1
     let generation = loadGeneration
     startupTrace.begin()
@@ -108,7 +109,7 @@ extension LivePlayerController {
     guard let service, let stream else { return }
     // A Twitch live and its sound-only rendition do not share a timeline: the restart goes back to the live edge.
     let restartTime: TimeInterval? = stream.isLive && stream.twitchMedia != nil ? nil : position
-    let wasPlaying = autoplay ?? nativePlayback.map { $0.player.state == .playing } ?? (player.timeControlStatus == .playing)
+    let wasPlaying = autoplay ?? nativePlayback?.player.isMeantToPlay ?? (player.timeControlStatus == .playing)
     state = .loading
     loadGeneration += 1
     loadTask?.cancel()
@@ -130,6 +131,8 @@ extension LivePlayerController {
           autoplay: wasPlaying,
           seekOverride: restartTime
         )
+      } catch is CancellationError {
+        return
       } catch {
         Self.logPreparationFailure(error)
         if abandonAirPlayHandoff(reason: String(describing: error)) { return }
@@ -141,14 +144,15 @@ extension LivePlayerController {
 
   var preferences: LivePlaybackPreferences {
     LivePlaybackPreferences(
-      quality: settings.defaultQuality,
+      quality: startQuality,
       preferredCodec: appPreferences.preferences
         .playerPreferredCodec,
       videoItag: selectedVideoItag,
       videoSourceID: selectedVideoSourceID,
       audioTrackID: selectedAudioTrackID,
       audioSourceID: selectedAudioSourceID,
-      audioOnly: audioOnly
+      audioOnly: audioOnly,
+      allowsHighResolution: allowsHighResolution
     )
   }
 
@@ -178,6 +182,9 @@ extension LivePlayerController {
     self.preparation = installedPreparation
     pendingSeek = installedPreparation.isSABR ? nil : requestedTime
     playbackTimeOffset = 0
+#if os(tvOS)
+    if installedPreparation.video?.isHighResolution != true || installedPreparation.audioOnly { LiveDisplayMode.reset() }
+#endif
     if playsNatively(installedPreparation), let service {
       do {
         try await installNative(
@@ -191,6 +198,11 @@ extension LivePlayerController {
       } catch is CancellationError {
         throw CancellationError()
       } catch {
+        guard generation == loadGeneration, !Task.isCancelled,
+          !highResolutionFailed(error, detail: String(describing: error))
+        else {
+          throw CancellationError()
+        }
         AppLogger.playback.error("Native playback unavailable, using AVPlayer: \(String(describing: error), privacy: .public)")
         nativeFallbackUsed = true
       }

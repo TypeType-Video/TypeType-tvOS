@@ -144,6 +144,8 @@ extension LivePlayerController {
     loadGeneration += 1
     startupWatchdog?.cancel()
     startupWatchdog = nil
+    highResolutionWatchdog?.cancel()
+    highResolutionWatchdog = nil
     startupTrace = LivePlaybackStartupTrace()
     metadataTask?.cancel()
     metadataTask = nil
@@ -208,47 +210,6 @@ extension LivePlayerController {
         reportPlaybackSessionProgress()
       }
     }
-  }
-
-  func selectVideoSource(_ sourceID: String?) {
-    guard selectedVideoSourceID != sourceID else { return }
-    selectedVideoSourceID = sourceID
-    let source = availableVideoSources.first {
-      $0.selectionID == sourceID
-    }
-    selectedVideoItag = source.flatMap {
-      $0.itag > 0 ? $0.itag : nil
-    }
-    restartAtCurrentPosition()
-  }
-
-  var selectedVideoResolution: Int? {
-    let selectedID = selectedVideoSourceID
-      ?? preparation?.video?.selectionID
-    guard let selectedID,
-      let source = availableVideoSources.first(where: {
-        $0.selectionID == selectedID
-      })
-    else {
-      return nil
-    }
-    return source.effectiveHeight
-  }
-
-  func selectVideoResolution(_ height: Int?) {
-    guard let height else {
-      selectVideoSource(nil)
-      return
-    }
-    let candidates = availableVideoSources.filter {
-      $0.effectiveHeight == height
-    }
-    guard let best = candidates.max(by: {
-      ($0.bitrate ?? 0) < ($1.bitrate ?? 0)
-    }) else {
-      return
-    }
-    selectVideoSource(best.selectionID)
   }
 
   func selectAudioSource(_ sourceID: String?) {

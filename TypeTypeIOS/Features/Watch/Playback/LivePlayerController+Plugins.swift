@@ -26,7 +26,7 @@ extension LivePlayerController {
   // A square limit fits landscape and portrait alike: it bounds the long side.
   private var pluginSideLimit: Int? {
     if let chosen = selectedVideoResolution { return pluginRenditionSides[chosen] }
-    guard let height = Int(settings.defaultQuality.prefix { $0.isNumber }) else { return nil }
+    guard let height = Int(startQuality.prefix { $0.isNumber }) else { return nil }
     return Int((Double(height) * 16 / 9).rounded(.up))
   }
 
