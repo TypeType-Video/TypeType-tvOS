@@ -38,6 +38,19 @@ final class LiveVideoDetailViewModelTests: XCTestCase {
     XCTAssertEqual(model.description, "A deterministic fixture.")
   }
 
+  func testTheBadgeOnlyPromisesWhatTheDevicePlays() async {
+    for (decodes, height) in [(false, 1_080), (true, 2_160)] {
+      let model = LiveVideoDetailViewModel(
+        video: LiveVideoItemFixture.make(),
+        stream: { _ in LivePlaybackFixtures.stream() },
+        progress: { _ in nil },
+        capabilities: LiveVideoCapabilities(decodesVP9: { decodes })
+      )
+      await model.load()
+      XCTAssertEqual(model.bestHeight, height)
+    }
+  }
+
   func testStreamFailureKeepsTheCardDetails() async {
     let model = LiveVideoDetailViewModel(
       video: LiveVideoItemFixture.make(),

@@ -16,15 +16,18 @@ final class LiveVideoDetailViewModel: ObservableObject {
   let video: LiveVideoItem
   private let stream: (String) async throws -> LivePlaybackStream
   private let progress: (String) async throws -> Int64?
+  private let capabilities: LiveVideoCapabilities
 
   init(
     video: LiveVideoItem,
     stream: @escaping (String) async throws -> LivePlaybackStream,
-    progress: @escaping (String) async throws -> Int64?
+    progress: @escaping (String) async throws -> Int64?,
+    capabilities: LiveVideoCapabilities = LiveVideoCapabilities()
   ) {
     self.video = video
     self.stream = stream
     self.progress = progress
+    self.capabilities = capabilities
     description = video.shortDescription ?? ""
   }
 
@@ -37,7 +40,8 @@ final class LiveVideoDetailViewModel: ObservableObject {
         guard let playback else { throw NetworkError.missingServerURL }
         return try await playback.stream(for: url)
       },
-      progress: { try await history.progress(videoURL: $0) }
+      progress: { try await history.progress(videoURL: $0) },
+      capabilities: dependencies.videoCapabilities
     )
   }
 
@@ -64,7 +68,7 @@ final class LiveVideoDetailViewModel: ObservableObject {
       subscriberCount = details.uploaderSubscriberCount > 0 ? details.uploaderSubscriberCount : nil
       category = details.category.flatMap { $0.isEmpty ? nil : $0 }
       chapters = details.chapters
-      bestHeight = details.allVideoSources.map(\.effectiveHeight).max()
+      bestHeight = playableHeight(in: details.allVideoSources)
       related = LiveHomeViewModel.uniqueVisibleVideos(
         details.relatedStreams.filter { !$0.isShortFormContent && $0.canonicalID != video.canonicalID }
       )
@@ -74,6 +78,11 @@ final class LiveVideoDetailViewModel: ObservableObject {
       related = []
       failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
+  }
+
+  private func playableHeight(in sources: [LivePlaybackVideoSource]) -> Int? {
+    let standard = sources.filter { $0.isSABR ? $0.isAppleH264 : $0.isAppleProviderVideo }
+    return (standard + capabilities.highResolutionSources(in: sources)).map(\.tier).max()
   }
 
   func refreshProgress() async {

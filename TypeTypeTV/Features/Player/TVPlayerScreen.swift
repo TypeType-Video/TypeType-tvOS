@@ -27,6 +27,7 @@ struct TVPlayerScreen: View {
       }
     }
     .onAppear { playback.open(video) }
+    .onDisappear { LiveDisplayMode.reset() }
   }
 
   private func close() {

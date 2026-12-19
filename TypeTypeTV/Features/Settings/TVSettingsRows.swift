@@ -58,7 +58,7 @@ struct TVSettingsRows: View {
   @ViewBuilder
   private var playback: some View {
     if let settings = model.settings {
-      choice("4k.tv", "Default quality", "The quality a video starts in. Auto picks the best your TV can show.",
+      choice("tv", "Default quality", "The quality a video starts in. Auto picks the best your TV can show.",
              Self.qualities.map { TVChoice(id: $0, label: Self.qualityLabel($0)) }, settings.defaultQuality) { value in
         { $0.defaultQuality = value }
       }

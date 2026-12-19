@@ -2,15 +2,19 @@ import Foundation
 
 extension LivePlayerController {
   var currentHeight: Int? {
-    let sources = availableVideoSources
-    if let selected = selectedVideoSourceID, let source = sources.first(where: { $0.selectionID == selected }) {
-      return source.effectiveHeight
-    }
-    return sources.map(\.effectiveHeight).max()
+    guard !audioOnly else { return nil }
+    if let playing = preparation?.video { return playing.tier }
+    let size = player.currentItem?.presentationSize ?? .zero
+    let side = Int(min(size.width, size.height))
+    return side > 0 ? side : selectedVideoResolution
+  }
+
+  var qualitySymbol: String {
+    (currentHeight ?? 0) >= 2_160 ? "4k.tv" : "tv"
   }
 
   var qualityLabel: String {
-    guard selectedVideoSourceID != nil, let height = currentHeight else { return String(localized: "Auto") }
+    guard !isAutomaticQuality, let height = currentHeight else { return String(localized: "Auto") }
     return "\(height)p"
   }
 }

@@ -154,7 +154,7 @@ struct TVPlayerControls: View {
       }
       if !controller.availableVideoSources.isEmpty {
         Button { session.open(.quality) } label: {
-          Label(controller.qualityLabel, systemImage: "4k.tv")
+          Label(controller.qualityLabel, systemImage: controller.qualitySymbol)
         }
         .buttonStyle(.tvPill)
         .focused(focus, equals: .quality)

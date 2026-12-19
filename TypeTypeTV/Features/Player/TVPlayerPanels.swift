@@ -57,7 +57,7 @@ struct TVPlayerPanel: View {
     switch panel {
     case .playlists: actions.playlists.first?.name
     case .quality:
-      controller.selectedVideoSourceID == nil
+      controller.isAutomaticQuality
         ? String(localized: "Auto")
         : LivePlaybackVideoCatalog.resolutionOptions(from: controller.availableVideoSources).first(where: isSelected)
           .map(LivePlaybackVideoCatalog.qualityLabel(for:))
@@ -100,7 +100,7 @@ struct TVPlayerPanel: View {
         choice(playlist.name, selected: false) { Task { await actions.addToPlaylist(playlist) } }
       }
     case .quality:
-      choice(String(localized: "Auto"), selected: controller.selectedVideoSourceID == nil) {
+      choice(String(localized: "Auto"), selected: controller.isAutomaticQuality) {
         controller.selectVideoResolution(nil)
       }
       ForEach(LivePlaybackVideoCatalog.resolutionOptions(from: controller.availableVideoSources).reversed(), id: \.selectionID) { source in
@@ -137,8 +137,7 @@ struct TVPlayerPanel: View {
   }
 
   private func isSelected(_ source: LivePlaybackVideoSource) -> Bool {
-    guard let selected = controller.selectedVideoSourceID else { return false }
-    return controller.availableVideoSources.first { $0.selectionID == selected }?.effectiveHeight == source.effectiveHeight
+    !controller.isAutomaticQuality && controller.selectedVideoResolution == source.effectiveHeight
   }
 
   private func choice(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
