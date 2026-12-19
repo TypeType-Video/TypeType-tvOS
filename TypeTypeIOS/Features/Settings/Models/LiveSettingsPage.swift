@@ -6,11 +6,14 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
   case player
   case notifications
   case content
+  case algorithm
+  case focus
   case rss
   case downloads
   case data
   case privacy
   case blocked
+  case api
   case diagnostics
   case about
 
@@ -18,9 +21,9 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
 
   static let groups: [[LiveSettingsPage]] = [
     [.player, .downloads],
-    [.content, .blocked, .notifications],
+    [.content, .algorithm, .focus, .blocked, .notifications],
     [.appearance],
-    [.privacy, .data, .rss],
+    [.privacy, .data, .rss, .api],
     [.diagnostics, .about],
   ]
 
@@ -33,11 +36,14 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .player: "Player"
     case .notifications: "Push notifications"
     case .content: "Content"
+    case .algorithm: "Algorithm"
+    case .focus: "Focus"
     case .rss: "Private RSS feeds"
     case .downloads: "Downloads"
     case .data: "Data and backups"
     case .privacy: "Privacy"
     case .blocked: "Blocked"
+    case .api: "API"
     case .diagnostics: "Diagnostics"
     case .about: "About"
     }
@@ -50,11 +56,14 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .player: "Playback, gestures, languages, SponsorBlock"
     case .notifications: "Channels that alert you"
     case .content: "Home page, DeArrow, hidden sections"
+    case .algorithm: "How the home page is built"
+    case .focus: "Fade the channels that distract you"
     case .rss: "Private links to your feeds"
     case .downloads: "Videos saved for offline viewing"
     case .data: "Import and export your data"
     case .privacy: "Watch history and stored activity"
     case .blocked: "Hidden channels, videos and keywords"
+    case .api: "Create and revoke keys for external apps."
     case .diagnostics: "Recent requests, for troubleshooting"
     case .about: "Versions and license"
     }
@@ -67,11 +76,14 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .player: "play.fill"
     case .notifications: "bell.fill"
     case .content: "rectangle.stack.fill"
+    case .algorithm: "slider.horizontal.3"
+    case .focus: "scope"
     case .rss: "dot.radiowaves.up.forward"
     case .downloads: "arrow.down"
     case .data: "externaldrive.fill"
     case .privacy: "hand.raised.fill"
     case .blocked: "nosign"
+    case .api: "key.fill"
     case .diagnostics: "ladybug.fill"
     case .about: "info"
     }
