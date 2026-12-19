@@ -8,21 +8,37 @@ struct LiveToastHost: View {
     VStack {
       Spacer()
       if let toast = center.current {
-        card(toast)
-          .id(toast.id)
-          .transition(.liveBanner(reduceMotion: reduceMotion))
+        Group {
+          if let action = toast.action { button(action) } else { card(toast) }
+        }
+        .id(toast.id)
+        .transition(.liveBanner(reduceMotion: reduceMotion))
       }
     }
     .padding(.horizontal, 16)
     .padding(.bottom, 96)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .animation(.smooth(duration: 0.3), value: center.current)
-    .accessibilityHidden(true)
+    .accessibilityHidden(center.current?.action == nil)
   }
 
-  @ViewBuilder
+  private func button(_ action: LiveToastAction) -> some View {
+    Button { center.performAction() } label: {
+      Label(action.title, systemImage: action.systemImage)
+        .font(.callout.weight(.semibold))
+        .padding(.horizontal, 20)
+        .frame(minHeight: 44)
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(.primary)
+    .modifier(LiveToastSurface())
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { center.actionMoved(to: $0) }
+    .accessibilityIdentifier("live.toast.action")
+  }
+
   private func card(_ toast: LiveToast) -> some View {
-    let content = HStack(spacing: 12) {
+    HStack(spacing: 12) {
       Image(systemName: toast.systemImage)
         .font(.title3.weight(.semibold))
         .foregroundStyle(toast.tone == .failure ? Color.orange : Color.green)
@@ -38,6 +54,12 @@ struct LiveToastHost: View {
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 14)
+    .modifier(LiveToastSurface())
+  }
+}
+
+private struct LiveToastSurface: ViewModifier {
+  func body(content: Content) -> some View {
     if #available(iOS 26.0, *) {
       content.glassEffect(.regular, in: .capsule)
     } else {
