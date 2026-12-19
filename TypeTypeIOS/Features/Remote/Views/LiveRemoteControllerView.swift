@@ -98,12 +98,13 @@ struct LiveRemoteControllerView: View {
   private var searchField: some View {
     HStack(spacing: 10) {
       Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-      TextField("Search on the TV", text: $search)
+      TextField("Search or paste a link", text: $search)
         .submitLabel(.search)
         .onSubmit {
           let text = search.trimmingCharacters(in: .whitespacesAndNewlines)
           guard !text.isEmpty else { return }
           model.send(.text(String(text.prefix(200))))
+          if text.contains("://") { search = "" }
         }
         .accessibilityIdentifier("live.remote.search")
     }

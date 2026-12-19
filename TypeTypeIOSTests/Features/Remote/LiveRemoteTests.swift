@@ -10,6 +10,30 @@ final class LiveRemoteModelTests: XCTestCase {
     XCTAssertEqual(seek, .seek(positionMs: 4_200))
   }
 
+  func testAQueuedVideoUsesTheServerWords() throws {
+    let video = LiveVideoItemFixture.make(id: "a", url: "https://example.test/v")
+    let queued = try XCTUnwrap(LiveRemoteQueuedVideo(video))
+    let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(LiveRemoteCommand.queue(queued, next: true))) as? [String: Any]
+    XCTAssertEqual(sent?["kind"] as? String, "queue_next")
+    XCTAssertEqual(
+      Set((sent?["video"] as? [String: Any] ?? [:]).keys), ["url", "title", "channel", "thumbnail", "durationSeconds"]
+    )
+
+    let received = try JSONDecoder().decode(LiveRemoteCommand.self, from: Data("""
+    {"kind":"queue","video":{"url":"https://example.test/v","title":"Title","channel":"Channel","thumbnail":"","durationSeconds":5400}}
+    """.utf8))
+    guard case let .queue(item, next) = received else { return XCTFail("A queued video was expected") }
+    XCTAssertFalse(next)
+    XCTAssertEqual(item.item.title, "Title")
+    XCTAssertEqual(item.item.duration, 5_400)
+  }
+
+  func testAQueuedVideoNeedsAWebLink() {
+    for command in [#"{"kind":"queue"}"#, #"{"kind":"queue","video":{"url":"file:///etc/hosts"}}"#] {
+      XCTAssertThrowsError(try JSONDecoder().decode(LiveRemoteCommand.self, from: Data(command.utf8)))
+    }
+  }
+
   func testAStateWithAnUnknownScreenStillReads() throws {
     let state = try JSONDecoder().decode(
       LiveRemoteState.self, from: Data(#"{"deviceId":"tv-12345678","name":"Salon","screen":"theater"}"#.utf8)

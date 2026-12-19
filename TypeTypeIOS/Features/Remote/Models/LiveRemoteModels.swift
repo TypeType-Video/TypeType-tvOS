@@ -63,6 +63,49 @@ struct LiveRemoteState: Codable, Equatable, Identifiable {
   }
 }
 
+// A video sent to the queue of a TV, with what the TV shows before opening it.
+struct LiveRemoteQueuedVideo: Codable, Equatable {
+  let url: String
+  let title: String
+  let channel: String
+  let thumbnail: String
+  let durationSeconds: Int64
+
+  init?(_ video: LiveVideoItem) {
+    guard Self.isWebLink(video.url) else { return nil }
+    url = video.url
+    title = video.title
+    channel = video.uploaderName
+    thumbnail = Self.isWebLink(video.thumbnailURL) ? video.thumbnailURL : ""
+    durationSeconds = max(video.duration, 0)
+  }
+
+  init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    url = try values.decode(String.self, forKey: .url)
+    guard Self.isWebLink(url) else {
+      throw DecodingError.dataCorruptedError(forKey: .url, in: values, debugDescription: "Not a web link")
+    }
+    title = try values.decodeIfPresent(String.self, forKey: .title) ?? ""
+    channel = try values.decodeIfPresent(String.self, forKey: .channel) ?? ""
+    thumbnail = try values.decodeIfPresent(String.self, forKey: .thumbnail) ?? ""
+    durationSeconds = max(try values.decodeIfPresent(Int64.self, forKey: .durationSeconds) ?? 0, 0)
+  }
+
+  var item: LiveVideoItem {
+    LiveVideoItem(
+      id: url, title: title, url: url, thumbnailURL: thumbnail, uploaderName: channel, uploaderURL: "",
+      uploaderAvatarURL: "", duration: durationSeconds, viewCount: -1, uploadDate: "", uploaded: 0,
+      streamType: "VIDEO_STREAM", isShortFormContent: false, uploaderVerified: false,
+      isLive: false, isPostLive: false, isLiveContent: false, requiresMembership: false
+    )
+  }
+
+  private static func isWebLink(_ value: String) -> Bool {
+    ["http", "https"].contains(URL(string: value)?.scheme?.lowercased())
+  }
+}
+
 enum LiveRemoteCommand: Equatable {
   case play
   case pause
@@ -70,6 +113,7 @@ enum LiveRemoteCommand: Equatable {
   case seek(positionMs: Int64)
   case skip(milliseconds: Int64)
   case open(url: String)
+  case queue(LiveRemoteQueuedVideo, next: Bool)
   case key(LiveRemoteKey)
   case text(String)
   case rename(String)
@@ -77,7 +121,7 @@ enum LiveRemoteCommand: Equatable {
 
 extension LiveRemoteCommand: Codable {
   private enum CodingKeys: String, CodingKey {
-    case kind, positionMs, skipMs, url, key, text, name
+    case kind, positionMs, skipMs, url, video, key, text, name
   }
 
   init(from decoder: Decoder) throws {
@@ -89,6 +133,8 @@ extension LiveRemoteCommand: Codable {
     case "seek": self = .seek(positionMs: try values.decode(Int64.self, forKey: .positionMs))
     case "skip": self = .skip(milliseconds: try values.decode(Int64.self, forKey: .skipMs))
     case "open": self = .open(url: try values.decode(String.self, forKey: .url))
+    case "queue": self = .queue(try values.decode(LiveRemoteQueuedVideo.self, forKey: .video), next: false)
+    case "queue_next": self = .queue(try values.decode(LiveRemoteQueuedVideo.self, forKey: .video), next: true)
     case "key": self = .key(try values.decode(LiveRemoteKey.self, forKey: .key))
     case "text": self = .text(try values.decodeIfPresent(String.self, forKey: .text) ?? "")
     case "rename": self = .rename(try values.decode(String.self, forKey: .name))
@@ -111,6 +157,9 @@ extension LiveRemoteCommand: Codable {
     case let .open(url):
       try values.encode("open", forKey: .kind)
       try values.encode(url, forKey: .url)
+    case let .queue(video, next):
+      try values.encode(next ? "queue_next" : "queue", forKey: .kind)
+      try values.encode(video, forKey: .video)
     case let .key(key):
       try values.encode("key", forKey: .kind)
       try values.encode(key, forKey: .key)

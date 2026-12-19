@@ -45,15 +45,30 @@ final class LiveRemoteDevicesModel: ObservableObject {
     }
   }
 
-  func play(_ video: LiveVideoItem, on device: LiveRemoteState) async -> Bool {
-    guard let service, URL(string: video.url)?.scheme?.hasPrefix("http") == true else { return false }
+  func send(_ video: LiveVideoItem, as delivery: LiveTVDelivery, to device: LiveRemoteState) async -> Result<Void, LiveRemoteFailure> {
+    guard let service, let command = delivery.command(for: video) else { return .failure(.refused) }
     do {
-      try await service.send(.open(url: video.url), to: device.deviceID)
-      return true
+      try await service.send(command, to: device.deviceID)
+      return .success(())
     } catch {
       AppLogger.network.failure("Sending a video to the TV", error)
       await refresh()
-      return false
+      return .failure(error as? LiveRemoteFailure ?? .refused)
+    }
+  }
+}
+
+enum LiveTVDelivery {
+  case play
+  case playNext
+  case queue
+
+  func command(for video: LiveVideoItem) -> LiveRemoteCommand? {
+    guard let queued = LiveRemoteQueuedVideo(video) else { return nil }
+    return switch self {
+    case .play: .open(url: queued.url)
+    case .playNext: .queue(queued, next: true)
+    case .queue: .queue(queued, next: false)
     }
   }
 }
