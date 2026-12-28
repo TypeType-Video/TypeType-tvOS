@@ -143,6 +143,18 @@ targets:
           - fr.lproj/InfoPlist.strings
     dependencies:
       - target: TypeTypePlayerKit
+      # Only used through a property added to UIWindow: the linker does not see it and drops AVKit from Release.
+      - sdk: AVKit.framework
+    postBuildScripts:
+      - name: Check that AVKit is linked
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
+        script: |
+          otool -L "$TARGET_BUILD_DIR/$EXECUTABLE_PATH" | grep -q "/AVKit.framework/" || {
+            echo "error: AVKit is not linked, playing a video would crash"
+            exit 1
+          }
     configFiles:
       Debug: TypeTypeTV/Signing.xcconfig
       Release: TypeTypeTV/Signing.xcconfig
