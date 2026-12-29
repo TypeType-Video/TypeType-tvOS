@@ -24,6 +24,7 @@ enum TVSettingsSearchIndex {
     (.content, "magnifyingglass", "Search service"),
     (.content, "play.circle", "Continue watching"),
     (.content, "sparkles.tv", "Recommendations"),
+    (.content, "music.note", "Music on the home page"),
     (.content, "rectangle.stack", "More videos"),
     (.content, "rectangle.inset.bottomtrailing.filled", "End screens"),
     (.content, "text.bubble", "Comments"),

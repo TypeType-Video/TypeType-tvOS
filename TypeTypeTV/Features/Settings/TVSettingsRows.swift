@@ -116,6 +116,12 @@ struct TVSettingsRows: View {
       toggle("sparkles.tv", "Recommendations", "Suggested videos on Home.", !settings.hideHomeRecommendations) {
         $0.hideHomeRecommendations.toggle()
       }
+      if let hidesMusic = settings.hideMusicOnHome {
+        toggle("music.note", "Music on the home page",
+               "When hidden, music still plays, and stays in search, your subscriptions, your history and your playlists.", !hidesMusic) {
+          $0.hideMusicOnHome = !hidesMusic
+        }
+      }
       toggle("rectangle.stack", "More videos", "Related videos on a video page and in the player.", !settings.hideRelatedVideos) {
         $0.hideRelatedVideos.toggle()
       }
