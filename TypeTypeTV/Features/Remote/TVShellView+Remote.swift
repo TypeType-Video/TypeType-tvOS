@@ -56,8 +56,8 @@ extension TVShellView {
       remote.player?.touch()
     case let .skip(milliseconds):
       remote.player?.seek(by: TimeInterval(milliseconds) / 1_000)
-    case let .open(url):
-      openFromRemote(url)
+    case let .open(url, position):
+      openFromRemote(url, at: position.map { TimeInterval($0) / 1_000 })
     case let .queue(video, next):
       enqueue(video, next: next)
     case let .key(key):

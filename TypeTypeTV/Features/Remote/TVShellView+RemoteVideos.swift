@@ -9,10 +9,10 @@ extension TVShellView {
     playing = nil
   }
 
-  func openFromRemote(_ link: String) {
+  func openFromRemote(_ link: String, at position: TimeInterval? = nil) {
     guard let url = URL(string: link) else { return }
     Task {
-      if !open(await resolve(url)) { TVJournal.note("remote", "open: link not understood") }
+      if !open(await resolve(url), at: position) { TVJournal.note("remote", "open: link not understood") }
     }
   }
 
@@ -41,10 +41,10 @@ extension TVShellView {
     )
   }
 
-  private func open(_ url: URL) -> Bool {
+  private func open(_ url: URL, at position: TimeInterval? = nil) -> Bool {
     switch destination(for: url) {
-    case let .video(video): start(video)
-    case let .twitch(twitch): start(LiveTwitchPlayback.item(for: twitch))
+    case let .video(video): start(video, at: position)
+    case let .twitch(twitch): start(LiveTwitchPlayback.item(for: twitch), at: position)
     case let .channel(channel): closePlayer(); openChannel(channel)
     case let .playlist(playlist): closePlayer(); push(.playlist(playlist))
     case nil: return false
@@ -52,9 +52,14 @@ extension TVShellView {
     return true
   }
 
-  private func start(_ video: LiveVideoItem) {
+  private func start(_ video: LiveVideoItem, at position: TimeInterval? = nil) {
     menuRequest = nil
-    if playing != nil { coordinator.dependencies.playbackCoordinator.open(video) } else { playing = TVPlayback(video) }
+    guard playing != nil else { return playing = TVPlayback(video, at: position) }
+    let playback = coordinator.dependencies.playbackCoordinator
+    let isShown = playback.currentVideo?.url == video.url
+    playback.open(video, at: position)
+    // The same video sent again may be waiting, paused by the phone that took it back.
+    if isShown { playback.controller?.resume() }
   }
 
   func enqueue(_ queued: LiveRemoteQueuedVideo, next: Bool) {
