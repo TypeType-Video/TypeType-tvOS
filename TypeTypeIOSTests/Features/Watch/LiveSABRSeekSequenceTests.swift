@@ -27,8 +27,25 @@ final class LiveSABRSeekSequenceTests: XCTestCase {
     XCTAssertEqual(sequence, 36)
   }
 
+  func testASeekReplacedByAnotherNoLongerMovesTheServer() async throws {
+    let service = HeldWindowService()
+    let (session, source) = try await start(service)
+    service.holdNextWindow()
+
+    let replaced = Task { try await source.firstSequence(for: .video, at: 500) }
+    await service.waitForHeldWindow()
+    replaced.cancel()
+    let latest = Task { try await source.firstSequence(for: .video, at: 300) }
+    while await session.playerTimeMS != 300_000 { await Task.yield() }
+    service.releaseWindow()
+
+    _ = try await latest.value
+    _ = await replaced.result
+    XCTAssertEqual(service.lastWindowTime, 300_000)
+  }
+
   private func start(
-    _ service: UnevenSegmentsService
+    _ service: RecoveryPlaybackService
   ) async throws -> (LiveSABRPlaybackSession, LiveSABRSegmentSource) {
     let session = LiveSABRPlaybackSession(service: service, preparation: LiveSABRPlaybackSessionTests.preparation())
     _ = try await session.start()
@@ -65,5 +82,39 @@ private final class UnevenSegmentsService: RecoveryPlaybackService, @unchecked S
       readerTailMS: window.readerTailMS, bufferedEdgeMS: window.bufferedEdgeMS, terminalError: nil,
       recoveryAction: nil, retryVideoItags: nil, live: nil
     )
+  }
+}
+
+private final class HeldWindowService: RecoveryPlaybackService, @unchecked Sendable {
+  private let held = AsyncStream.makeStream(of: Void.self)
+  private let released = AsyncStream.makeStream(of: Void.self)
+  private let lock = NSLock()
+  private var holdsNext = false
+  private var windowTimes: [Int64] = []
+
+  var lastWindowTime: Int64? { lock.withLock { windowTimes.last } }
+  func holdNextWindow() { lock.withLock { holdsNext = true } }
+  func waitForHeldWindow() async { for await _ in held.stream { break } }
+  func releaseWindow() { released.continuation.yield() }
+
+  override func prefetchSABRPlayback(
+    sessionID: String, request: LiveSABRWindowRequest
+  ) async throws -> LiveSABRWindowResponse {
+    let holds = lock.withLock {
+      defer { holdsNext = false }
+      return holdsNext
+    }
+    if holds {
+      held.continuation.yield()
+      for await _ in released.stream { break }
+    }
+    return try await super.prefetchSABRPlayback(sessionID: sessionID, request: request)
+  }
+
+  override func loadSABRSegments(
+    sessionID: String, request: LiveSABRWindowRequest
+  ) async throws -> LiveSABRWindowResponse {
+    lock.withLock { windowTimes.append(request.playerTimeMS) }
+    return try await super.loadSABRSegments(sessionID: sessionID, request: request)
   }
 }

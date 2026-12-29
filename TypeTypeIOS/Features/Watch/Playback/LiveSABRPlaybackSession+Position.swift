@@ -18,6 +18,8 @@ extension LiveSABRPlaybackSession {
   }
 
   func window(at timeMS: Int64) async throws -> LiveSABRPlaybackSnapshot {
+    // A search left behind by a newer seek would send the server back to its own place, and playback would wait there.
+    try Task.checkCancellation()
     playerTimeMS = max(timeMS, 0)
     return try await loadWindow()
   }
