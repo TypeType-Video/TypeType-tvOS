@@ -26,4 +26,25 @@ final class LiveSettingsDecodingTests: XCTestCase {
 
     XCTAssertEqual(settings.hideSubscriptionLiveStreams, true)
   }
+
+  func testMusicOnHomeIsReadAndSentBack() throws {
+    for hidden in [true, false] {
+      var source = LiveSettings()
+      source.hideMusicOnHome = hidden
+      let json = try JSONEncoder().encode(source)
+      let object = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
+
+      XCTAssertEqual(object["hideMusicOnHome"] as? Bool, hidden)
+      XCTAssertEqual(try JSONDecoder().decode(LiveSettings.self, from: json).hideMusicOnHome, hidden)
+    }
+  }
+
+  func testAServerThatDoesNotKnowMusicOnHomeIsNotSentIt() throws {
+    let older = try JSONEncoder().encode(LiveSettings())
+    let settings = try JSONDecoder().decode(LiveSettings.self, from: older)
+    XCTAssertNil(settings.hideMusicOnHome)
+
+    let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
+    XCTAssertNil(sent["hideMusicOnHome"])
+  }
 }

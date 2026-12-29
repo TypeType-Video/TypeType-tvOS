@@ -38,6 +38,7 @@ final class TVRemoteReceiver: ObservableObject {
 
   func run(dependencies: AppDependencies, handle: @escaping @MainActor (LiveRemoteCommand) -> Void) async {
     guard let streams = dependencies.remoteStreams, let service = dependencies.remoteService else { return }
+    status = nil
     let publisher = Task { await publish(service) }
     defer { publisher.cancel() }
     let deviceID = deviceID

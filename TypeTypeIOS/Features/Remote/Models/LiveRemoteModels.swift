@@ -112,7 +112,7 @@ enum LiveRemoteCommand: Equatable {
   case wake
   case seek(positionMs: Int64)
   case skip(milliseconds: Int64)
-  case open(url: String)
+  case open(url: String, positionMs: Int64? = nil)
   case queue(LiveRemoteQueuedVideo, next: Bool)
   case key(LiveRemoteKey)
   case text(String)
@@ -132,7 +132,8 @@ extension LiveRemoteCommand: Codable {
     case "wake": self = .wake
     case "seek": self = .seek(positionMs: try values.decode(Int64.self, forKey: .positionMs))
     case "skip": self = .skip(milliseconds: try values.decode(Int64.self, forKey: .skipMs))
-    case "open": self = .open(url: try values.decode(String.self, forKey: .url))
+    case "open":
+      self = .open(url: try values.decode(String.self, forKey: .url), positionMs: try values.decodeIfPresent(Int64.self, forKey: .positionMs))
     case "queue": self = .queue(try values.decode(LiveRemoteQueuedVideo.self, forKey: .video), next: false)
     case "queue_next": self = .queue(try values.decode(LiveRemoteQueuedVideo.self, forKey: .video), next: true)
     case "key": self = .key(try values.decode(LiveRemoteKey.self, forKey: .key))
@@ -154,9 +155,10 @@ extension LiveRemoteCommand: Codable {
     case let .skip(milliseconds):
       try values.encode("skip", forKey: .kind)
       try values.encode(milliseconds, forKey: .skipMs)
-    case let .open(url):
+    case let .open(url, position):
       try values.encode("open", forKey: .kind)
       try values.encode(url, forKey: .url)
+      try values.encodeIfPresent(position, forKey: .positionMs)
     case let .queue(video, next):
       try values.encode(next ? "queue_next" : "queue", forKey: .kind)
       try values.encode(video, forKey: .video)

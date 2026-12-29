@@ -17,6 +17,11 @@ extension LiveSABRPlaybackSession {
     await reportPosition()
   }
 
+  func window(at timeMS: Int64) async throws -> LiveSABRPlaybackSnapshot {
+    playerTimeMS = max(timeMS, 0)
+    return try await loadWindow()
+  }
+
   func updatePlaybackRate(_ rate: Float) async {
     let supportedRate = min(max(rate, 0.25), 4)
     guard playbackRate != supportedRate else { return }

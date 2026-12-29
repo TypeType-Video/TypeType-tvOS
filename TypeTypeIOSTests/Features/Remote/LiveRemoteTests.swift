@@ -10,6 +10,16 @@ final class LiveRemoteModelTests: XCTestCase {
     XCTAssertEqual(seek, .seek(positionMs: 4_200))
   }
 
+  func testAVideoOpensAtAPosition() throws {
+    XCTAssertEqual(
+      try json(.open(url: "https://example.test/v", positionMs: 4_200)), #"{"kind":"open","positionMs":4200,"url":"https:\/\/example.test\/v"}"#
+    )
+    let received = try JSONDecoder().decode(
+      LiveRemoteCommand.self, from: Data(#"{"kind":"open","url":"https://example.test/v","positionMs":4200}"#.utf8)
+    )
+    XCTAssertEqual(received, .open(url: "https://example.test/v", positionMs: 4_200))
+  }
+
   func testAQueuedVideoUsesTheServerWords() throws {
     let video = LiveVideoItemFixture.make(id: "a", url: "https://example.test/v")
     let queued = try XCTUnwrap(LiveRemoteQueuedVideo(video))

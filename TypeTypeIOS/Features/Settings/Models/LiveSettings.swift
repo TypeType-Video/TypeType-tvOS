@@ -61,6 +61,7 @@ struct LiveSettings: Codable, Equatable {
   var sponsorBlockMuteInsteadOfSkip = false
   var hideHomeRecommendations = false
   var hideContinueWatching = false
+  var hideMusicOnHome: Bool?
   var hideRelatedVideos = false
   var hideComments = false
   var hideShorts = false

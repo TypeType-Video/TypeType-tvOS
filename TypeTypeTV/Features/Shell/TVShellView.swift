@@ -17,6 +17,7 @@ struct TVShellView: View {
   @AppStorage(TVDeviceSetting.backReturnsKey) private var backReturns = false
   @State var contentFocus: [TVTab: Int] = [:]
   @StateObject private var account: TVAccountSettings
+  @Environment(\.scenePhase) private var scenePhase
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -94,7 +95,11 @@ struct TVShellView: View {
     }
     .environmentObject(account)
     .environment(\.tvRemote, remote)
-    .task { await remote.run(dependencies: coordinator.dependencies, handle: handleRemote) }
+    // Closed here on purpose: suspended with an open link, the app would still be listed as a TV that answers.
+    .task(id: scenePhase == .background) {
+      guard scenePhase != .background else { return }
+      await remote.run(dependencies: coordinator.dependencies, handle: handleRemote)
+    }
     .onChange(of: remoteScreen, initial: true) { _, screen in remote.screen = screen }
     .environment(\.tvVideoMenu) { menuRequest = $0 }
     .environment(\.tvVideoMenuShown, menuRequest != nil)

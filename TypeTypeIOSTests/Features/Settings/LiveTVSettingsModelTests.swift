@@ -21,6 +21,18 @@ final class LiveTVSettingsModelTests: XCTestCase {
     await fulfillment(of: [announced], timeout: 1)
   }
 
+  func testMusicOnHomeIsSavedAndAnnounced() async {
+    let service = SettingsStub()
+    service.current.hideMusicOnHome = false
+    let model = LiveTVSettingsModel(settingsService: service, contentControls: ControlsStub())
+    await model.load()
+    let announced = expectation(forNotification: .liveSettingsDidChange, object: nil)
+    await model.change { $0.hideMusicOnHome = true }
+    await fulfillment(of: [announced], timeout: 1)
+    XCTAssertEqual(service.saved.map(\.hideMusicOnHome), [true])
+    XCTAssertEqual(model.settings?.hideMusicOnHome, true)
+  }
+
   func testMarksNotificationsRead() async {
     let notifications = NotificationsStub()
     let model = LiveTVSettingsModel(settingsService: SettingsStub(), contentControls: ControlsStub(), notifications: notifications)
@@ -53,9 +65,10 @@ final class LiveTVSettingsModelTests: XCTestCase {
 
 private final class SettingsStub: LiveSettingsServiceProtocol {
   var refuses = false
+  var current = LiveSettings()
   private(set) var saved: [LiveSettings] = []
 
-  func settings() async throws -> LiveSettings { LiveSettings() }
+  func settings() async throws -> LiveSettings { current }
 
   func update(_ settings: LiveSettings) async throws -> LiveSettings {
     if refuses { throw NetworkError.statusCode(500, nil) }
