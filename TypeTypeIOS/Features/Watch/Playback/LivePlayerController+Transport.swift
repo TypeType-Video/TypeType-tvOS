@@ -62,7 +62,8 @@ extension LivePlayerController {
 
   func resume() {
     if nativePlayback != nil {
-      if state == .paused { togglePlayback() }
+      // Asked right after a seek, the state is still loading: ignored there, the video would stay paused.
+      if state != .playing { togglePlayback() }
       return
     }
     guard player.currentItem != nil, player.timeControlStatus != .playing else { return }
