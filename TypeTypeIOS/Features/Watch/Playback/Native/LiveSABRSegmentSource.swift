@@ -25,15 +25,17 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
     }
   }
 
-  // Segments count from the video start and the server repositions on demand: a start outside the window is estimated
-  // and the engine corrects it.
+  // The server only prepares what follows the player: a number guessed one segment too early would never arrive.
   func firstSequence(for kind: MP4TrackKind, at time: TimeInterval) async throws -> Int {
-    let snapshot = try await session.snapshot()
+    var snapshot = try await session.snapshot()
     let targetMS = Int64(max(time, 0) * 1_000)
-    let segments = try Self.track(kind, in: snapshot).segments
-    if let known = segments.last(where: { $0.startMS <= targetMS && targetMS < $0.startMS + $0.durationMS }) {
-      return known.sequence
+    if let known = Self.sequence(kind, at: targetMS, in: snapshot) { return known }
+    for _ in 0..<2 {
+      guard let moved = try? await session.window(at: targetMS) else { break }
+      snapshot = moved
+      if let known = Self.sequence(kind, at: targetMS, in: snapshot) { return known }
     }
+    try Task.checkCancellation()
     guard let end = Self.endSegment(kind, in: snapshot), snapshot.durationMS > 0 else {
       throw LivePlaybackFailure.invalidSABRContract
     }
@@ -71,6 +73,11 @@ final class LiveSABRSegmentSource: MediaSegmentSource, @unchecked Sendable {
         )
       }
     }
+  }
+
+  private static func sequence(_ kind: MP4TrackKind, at timeMS: Int64, in snapshot: LiveSABRPlaybackSnapshot) -> Int? {
+    try? track(kind, in: snapshot).segments
+      .last { $0.startMS <= timeMS && timeMS < $0.startMS + $0.durationMS }?.sequence
   }
 
   private static func endSegment(_ kind: MP4TrackKind, in snapshot: LiveSABRPlaybackSnapshot) -> Int? {
