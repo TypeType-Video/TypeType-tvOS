@@ -70,7 +70,7 @@ struct TVTwitchFollowedRows: View {
       }
       if model.needsRelink {
         VStack(alignment: .leading, spacing: 20) {
-          Text("Twitch no longer accepts the linked account. Link it again in Linked accounts.")
+          Text("Twitch disconnected this account. Link it again to get your lives back.")
             .font(TVType.body)
             .foregroundStyle(TVPalette.textMid)
           Button { onRoute(.twitch(.linkAccount)) } label: {

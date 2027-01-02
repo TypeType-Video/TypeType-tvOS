@@ -20,6 +20,8 @@ final class LiveTwitchLinkViewModel: ObservableObject {
 
   var isLinked: Bool { status?.linked == true }
 
+  var isDisconnected: Bool { status?.isDisconnected == true }
+
   func refresh() async {
     do {
       status = try await service.account()

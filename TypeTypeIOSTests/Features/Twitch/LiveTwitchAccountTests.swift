@@ -188,6 +188,37 @@ final class LiveTwitchFollowModelTests: XCTestCase {
     XCTAssertNil(model.linked)
   }
 
+  func testADisconnectedAccountAsksForALinkAndReadsNothingElse() async throws {
+    let service = LinkService(polls: [.ok], linked: true)
+    service.needsReconnect = true
+    let followed = LiveTwitchFollowedModel()
+    await followed.load(service)
+    XCTAssertEqual(followed.linked, true)
+    XCTAssertTrue(followed.needsRelink)
+    XCTAssertNil(followed.failure)
+    XCTAssertEqual(service.listReads, 0)
+
+    let link = LiveTwitchLinkViewModel(service: service) { _ in }
+    await link.refresh()
+    XCTAssertTrue(link.isLinked && link.isDisconnected)
+    link.start()
+    for _ in 0..<50 where link.isDisconnected { await Task.yield() }
+    XCTAssertTrue(link.isLinked)
+    XCTAssertFalse(link.isDisconnected)
+
+    service.needsReconnect = nil
+    await followed.load(service)
+    XCTAssertFalse(followed.needsRelink)
+    XCTAssertEqual(service.listReads, 3)
+  }
+
+  func testAServerThatSaysNothingAboutTheLinkKeepsItConnected() throws {
+    let read = { (json: String) in try JSONDecoder().decode(LiveTwitchAccountStatus.self, from: Data(json.utf8)) }
+    XCTAssertFalse(try read(#"{"linked":true,"login":"viewer"}"#).isDisconnected)
+    XCTAssertFalse(try read(#"{"linked":true,"login":"viewer","needsReconnect":false}"#).isDisconnected)
+    XCTAssertTrue(try read(#"{"linked":true,"login":"viewer","needsReconnect":true}"#).isDisconnected)
+  }
+
   private static func following() throws -> LiveTwitchFollowState {
     try JSONDecoder().decode(LiveTwitchFollowState.self, from: Data(#"{"channelId":"1","following":true}"#.utf8))
   }
@@ -198,6 +229,10 @@ private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Se
   private let linked: Bool
   var followAnswer: LiveTwitchFollowState?
   var accountError: Error?
+  var needsReconnect: Bool?
+  private let reads = NSLock()
+  private var readCount = 0
+  var listReads: Int { reads.withLock { readCount } }
   var delay: Duration = .zero
 
   init(polls: [LiveTwitchDevicePoll.Status], linked: Bool = false) {
@@ -208,7 +243,7 @@ private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Se
   func account() async throws -> LiveTwitchAccountStatus {
     try await Task.sleep(for: delay)
     if let accountError { throw accountError }
-    return LiveTwitchAccountStatus(linked: linked, login: nil, displayName: nil, avatarURL: nil)
+    return LiveTwitchAccountStatus(linked: linked, login: nil, displayName: nil, avatarURL: nil, needsReconnect: needsReconnect)
   }
   func startLink() async throws -> LiveTwitchDeviceCode {
     LiveTwitchDeviceCode(deviceCode: "device", userCode: "ABCD-EFGH", verificationURI: "https://www.twitch.tv/activate", interval: 5, expiresIn: 600)
@@ -219,9 +254,13 @@ private final class LinkService: LiveTwitchAccountServiceProtocol, @unchecked Se
     return LiveTwitchDevicePoll(status: status, account: account)
   }
   func unlink() async throws {}
-  func followedLive(after: String?) async throws -> LiveTwitchPage<LiveTwitchStream> { throw CancellationError() }
-  func followedVideos(after: String?) async throws -> LiveTwitchPage<LiveTwitchVideo> { throw CancellationError() }
-  func followedChannels(after: String?) async throws -> LiveTwitchPage<LiveTwitchUser> { throw CancellationError() }
+  private func unread<Item>() throws -> LiveTwitchPage<Item> {
+    reads.withLock { readCount += 1 }
+    throw CancellationError()
+  }
+  func followedLive(after: String?) async throws -> LiveTwitchPage<LiveTwitchStream> { try unread() }
+  func followedVideos(after: String?) async throws -> LiveTwitchPage<LiveTwitchVideo> { try unread() }
+  func followedChannels(after: String?) async throws -> LiveTwitchPage<LiveTwitchUser> { try unread() }
   func follow(login: String) async throws -> LiveTwitchFollowState {
     guard let followAnswer else { throw URLError(.timedOut) }
     return followAnswer

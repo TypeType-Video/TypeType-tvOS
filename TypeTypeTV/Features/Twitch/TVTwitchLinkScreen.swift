@@ -30,14 +30,7 @@ struct TVTwitchLinkScreen: View {
 
   @ViewBuilder
   private var content: some View {
-    if model.isLinked {
-      Text("Linked to \(model.status?.name ?? "")").font(TVType.title).foregroundStyle(TVPalette.textHigh)
-      Button("Unlink") { Task { await model.unlink() } }
-        .buttonStyle(.tvPill)
-        .disabled(model.isBusy)
-        .focused($focused)
-        .onAppear { focused = true }
-    } else if let device = model.device {
+    if let device = model.device {
       HStack(alignment: .center, spacing: 56) {
         TVQRCode(text: device.verificationURI, size: Self.qrSize)
           .accessibilityLabel(Text("QR code to open twitch.tv/activate on your phone"))
@@ -53,6 +46,8 @@ struct TVTwitchLinkScreen: View {
             .onAppear { focused = true }
         }
       }
+    } else if model.isLinked {
+      account
     } else if model.status != nil || model.error != nil {
       Button("Link a Twitch account") { model.start() }
         .buttonStyle(.tvPill)
@@ -62,5 +57,32 @@ struct TVTwitchLinkScreen: View {
     } else {
       ProgressView()
     }
+  }
+
+  @ViewBuilder
+  private var account: some View {
+    Text("Linked to \(model.status?.name ?? "")").font(TVType.title).foregroundStyle(TVPalette.textHigh)
+    if model.isDisconnected {
+      Text("Twitch disconnected this account. Link it again to get your lives back.").font(TVType.body).foregroundStyle(TVPalette.textMid)
+      HStack(spacing: 24) {
+        Button { model.start() } label: { Label("Link again", systemImage: "exclamationmark.triangle.fill") }
+          .buttonStyle(.tvPill)
+          .focused($focused)
+          .onAppear { focused = true }
+          .accessibilityIdentifier("tv.twitch.link-again")
+        unlink
+      }
+      .disabled(model.isBusy)
+    } else {
+      unlink
+        .disabled(model.isBusy)
+        .focused($focused)
+        .onAppear { focused = true }
+    }
+  }
+
+  private var unlink: some View {
+    Button("Unlink") { Task { await model.unlink() } }
+      .buttonStyle(.tvPill)
   }
 }

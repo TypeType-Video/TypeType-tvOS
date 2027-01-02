@@ -5,11 +5,14 @@ import Foundation
 @MainActor
 final class LiveTwitchLiveAlertsModel: ObservableObject {
   @Published private(set) var alerts: LiveTwitchLiveAlerts?
+  @Published private(set) var isDisconnected = false
   @Published private(set) var failed = false
 
   func load(_ account: LiveTwitchAccountServiceProtocol) async {
     do {
-      alerts = try await account.account().linked ? try await account.liveAlerts() : nil
+      let status = try await account.account()
+      isDisconnected = status.isDisconnected
+      alerts = status.linked ? try await account.liveAlerts() : nil
     } catch {
       // What was read before stays: a bell that vanishes on a slow answer looks like a lost setting.
       AppLogger.app.failure("Reading the Twitch live alerts", error)

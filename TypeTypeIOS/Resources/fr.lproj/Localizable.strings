@@ -1791,6 +1791,8 @@
 "Videos you finished leave the Subscriptions feed. The eye button on that page does the same." = "Les vidéos terminées quittent le fil des abonnements. Le bouton en forme d'œil de cette page fait la même chose.";
 "No subscription videos" = "Aucune vidéo d'abonnement";
 "Checking whether you follow this channel" = "Vérification du suivi de cette chaîne";
+"Twitch disconnected this account. Link it again to get your lives back." = "Twitch a déconnecté ce compte. Reliez-le pour retrouver vos lives.";
+"Linked to %@" = "Compte lié : %@";
 "Link again" = "Relier à nouveau";
 "Account and settings" = "Compte et réglages";
 "%lld unread notifications" = "%lld notifications non lues";

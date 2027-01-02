@@ -5,11 +5,14 @@ struct LiveTwitchAccountStatus: Decodable, Equatable {
   let login: String?
   let displayName: String?
   let avatarURL: String?
+  // Missing on older servers.
+  var needsReconnect: Bool?
 
+  var isDisconnected: Bool { linked && needsReconnect == true }
   var name: String { displayName?.isEmpty == false ? displayName ?? "" : login ?? "" }
 
   private enum CodingKeys: String, CodingKey {
-    case linked, login, displayName
+    case linked, login, displayName, needsReconnect
     case avatarURL = "avatarUrl"
   }
 }

@@ -29,6 +29,10 @@ final class LiveTwitchFollowedModel: ObservableObject {
         return
       }
       linked = true
+      if status.isDisconnected {
+        (needsRelink, failure) = (true, nil)
+        return
+      }
       async let lives = Self.read { try await account.followedLive(after: nil).items }
       async let recordings = Self.read { try await account.followedVideos(after: nil).items }
       async let users = Self.read { try await account.followedChannels(after: nil).items }

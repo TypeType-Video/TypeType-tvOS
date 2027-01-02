@@ -1791,6 +1791,8 @@
 "Videos you finished leave the Subscriptions feed. The eye button on that page does the same." = "Videos you finished leave the Subscriptions feed. The eye button on that page does the same.";
 "No subscription videos" = "No subscription videos";
 "Checking whether you follow this channel" = "Checking whether you follow this channel";
+"Twitch disconnected this account. Link it again to get your lives back." = "Twitch disconnected this account. Link it again to get your lives back.";
+"Linked to %@" = "Linked to %@";
 "Link again" = "Link again";
 "Account and settings" = "Account and settings";
 "%lld unread notifications" = "%lld unread notifications";
